@@ -6,14 +6,65 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		90159DBE3007CB6700B01945 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 90159DBD3007CB6700B01945 /* WidgetKit.framework */; };
+		90159DC03007CB6700B01945 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 90159DBF3007CB6700B01945 /* SwiftUI.framework */; };
+		90159DD13007CB6800B01945 /* BatteryIndicatorExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 90159DBB3007CB6700B01945 /* BatteryIndicatorExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		90159DCF3007CB6800B01945 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 90159DA1300090F000B01945 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 90159DBA3007CB6700B01945;
+			remoteInfo = BatteryIndicatorExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		90159DD63007CB6800B01945 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				90159DD13007CB6800B01945 /* BatteryIndicatorExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		90159DA9300090F000B01945 /* OneVolt.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OneVolt.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		90159DBB3007CB6700B01945 /* BatteryIndicatorExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BatteryIndicatorExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		90159DBD3007CB6700B01945 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		90159DBF3007CB6700B01945 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		90159DD23007CB6800B01945 /* Exceptions for "BatteryIndicator" folder in "BatteryIndicatorExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 90159DBA3007CB6700B01945 /* BatteryIndicatorExtension */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		90159DAB300090F000B01945 /* OneVolt */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = OneVolt;
+			sourceTree = "<group>";
+		};
+		90159DC13007CB6700B01945 /* BatteryIndicator */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				90159DD23007CB6800B01945 /* Exceptions for "BatteryIndicator" folder in "BatteryIndicatorExtension" target */,
+			);
+			path = BatteryIndicator;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -26,6 +77,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		90159DB83007CB6700B01945 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				90159DC03007CB6700B01945 /* SwiftUI.framework in Frameworks */,
+				90159DBE3007CB6700B01945 /* WidgetKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -33,6 +93,8 @@
 			isa = PBXGroup;
 			children = (
 				90159DAB300090F000B01945 /* OneVolt */,
+				90159DC13007CB6700B01945 /* BatteryIndicator */,
+				90159DBC3007CB6700B01945 /* Frameworks */,
 				90159DAA300090F000B01945 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,8 +103,18 @@
 			isa = PBXGroup;
 			children = (
 				90159DA9300090F000B01945 /* OneVolt.app */,
+				90159DBB3007CB6700B01945 /* BatteryIndicatorExtension.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		90159DBC3007CB6700B01945 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				90159DBD3007CB6700B01945 /* WidgetKit.framework */,
+				90159DBF3007CB6700B01945 /* SwiftUI.framework */,
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -55,10 +127,12 @@
 				90159DA5300090F000B01945 /* Sources */,
 				90159DA6300090F000B01945 /* Frameworks */,
 				90159DA7300090F000B01945 /* Resources */,
+				90159DD63007CB6800B01945 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				90159DD03007CB6800B01945 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				90159DAB300090F000B01945 /* OneVolt */,
@@ -69,6 +143,28 @@
 			productName = OneVolt;
 			productReference = 90159DA9300090F000B01945 /* OneVolt.app */;
 			productType = "com.apple.product-type.application";
+		};
+		90159DBA3007CB6700B01945 /* BatteryIndicatorExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 90159DD33007CB6800B01945 /* Build configuration list for PBXNativeTarget "BatteryIndicatorExtension" */;
+			buildPhases = (
+				90159DB73007CB6700B01945 /* Sources */,
+				90159DB83007CB6700B01945 /* Frameworks */,
+				90159DB93007CB6700B01945 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				90159DC13007CB6700B01945 /* BatteryIndicator */,
+			);
+			name = BatteryIndicatorExtension;
+			packageProductDependencies = (
+			);
+			productName = BatteryIndicatorExtension;
+			productReference = 90159DBB3007CB6700B01945 /* BatteryIndicatorExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -81,6 +177,9 @@
 				LastUpgradeCheck = 2660;
 				TargetAttributes = {
 					90159DA8300090F000B01945 = {
+						CreatedOnToolsVersion = 26.6;
+					};
+					90159DBA3007CB6700B01945 = {
 						CreatedOnToolsVersion = 26.6;
 					};
 				};
@@ -100,12 +199,20 @@
 			projectRoot = "";
 			targets = (
 				90159DA8300090F000B01945 /* OneVolt */,
+				90159DBA3007CB6700B01945 /* BatteryIndicatorExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		90159DA7300090F000B01945 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		90159DB93007CB6700B01945 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -122,7 +229,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		90159DB73007CB6700B01945 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		90159DD03007CB6800B01945 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 90159DBA3007CB6700B01945 /* BatteryIndicatorExtension */;
+			targetProxy = 90159DCF3007CB6800B01945 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		90159DB2300090F100B01945 /* Debug */ = {
@@ -329,6 +451,71 @@
 			};
 			name = Release;
 		};
+		90159DD43007CB6800B01945 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 445UT5WGG9;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = BatteryIndicator/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = BatteryIndicator;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = growddydev.OneVolt.BatteryIndicator;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		90159DD53007CB6800B01945 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 445UT5WGG9;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = BatteryIndicator/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = BatteryIndicator;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = growddydev.OneVolt.BatteryIndicator;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -346,6 +533,15 @@
 			buildConfigurations = (
 				90159DB5300090F100B01945 /* Debug */,
 				90159DB6300090F100B01945 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		90159DD33007CB6800B01945 /* Build configuration list for PBXNativeTarget "BatteryIndicatorExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				90159DD43007CB6800B01945 /* Debug */,
+				90159DD53007CB6800B01945 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
