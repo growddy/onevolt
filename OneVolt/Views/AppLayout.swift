@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Main wrapper: bottom navigation bar + view router (PRD §6 "AppLayout").
+/// Main wrapper: bottom navigation bar + view router
 struct AppLayout: View {
     @EnvironmentObject private var store: DeviceStore
     @State private var selection: Tab = .battery
