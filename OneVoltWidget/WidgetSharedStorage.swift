@@ -1,0 +1,115 @@
+import Foundation
+
+/// Shared App Group keys + Codable payloads used by the app and the widget.
+enum WidgetSharedStorage {
+    static let appGroup = "group.growddydev.OneVolt"
+    static let catalogKey = "onevolt.widgetCatalog"
+
+    static var defaults: UserDefaults {
+        UserDefaults(suiteName: appGroup) ?? .standard
+    }
+}
+
+struct SharedWidgetBattery: Codable, Identifiable, Hashable {
+    let id: String
+    let name: String
+    let symbolName: String
+    let side: String?
+    let status: String
+    let level: Int?
+    let isCharging: Bool
+
+    var displayName: String {
+        if let side { return "\(name) \(side)" }
+        return name
+    }
+
+    /// Picker label that embeds the stable id after a delimiter.
+    var displayNameWithID: String {
+        "\(displayName)::\(id)"
+    }
+
+    static func id(fromOption option: String) -> String {
+        if let range = option.range(of: "::", options: .backwards) {
+            return String(option[range.upperBound...])
+        }
+        return option
+    }
+}
+
+struct SharedWidgetCatalog: Codable, Equatable {
+    var batteries: [SharedWidgetBattery]
+    var defaultRingColor: String
+    var defaultAppearance: String
+
+    static let empty = SharedWidgetCatalog(
+        batteries: [],
+        defaultRingColor: "green",
+        defaultAppearance: "system"
+    )
+
+    /// Always-available sample list so Edit Widget never shows an empty picker.
+    static let placeholder = SharedWidgetCatalog(
+        batteries: [
+            SharedWidgetBattery(
+                id: "sample.airpodspro|L", name: "AirPods Pro", symbolName: "airpods.pro",
+                side: "L", status: "Connected", level: 86, isCharging: false
+            ),
+            SharedWidgetBattery(
+                id: "sample.airpodspro|R", name: "AirPods Pro", symbolName: "airpods.pro",
+                side: "R", status: "Connected", level: 82, isCharging: false
+            ),
+            SharedWidgetBattery(
+                id: "sample.mxmaster", name: "MX Master 3", symbolName: "magicmouse",
+                side: nil, status: "Connected", level: 82, isCharging: false
+            ),
+            SharedWidgetBattery(
+                id: "sample.magickeyboard", name: "Magic Keyboard", symbolName: "keyboard",
+                side: nil, status: "Charging", level: 47, isCharging: true
+            ),
+            SharedWidgetBattery(
+                id: "sample.applepencil", name: "Apple Pencil", symbolName: "applepencil",
+                side: nil, status: "Disconnected", level: 12, isCharging: false
+            )
+        ],
+        defaultRingColor: "green",
+        defaultAppearance: "system"
+    )
+
+    static func load() -> SharedWidgetCatalog {
+        let defaults = WidgetSharedStorage.defaults
+        if let data = defaults.data(forKey: WidgetSharedStorage.catalogKey),
+           let catalog = try? JSONDecoder().decode(SharedWidgetCatalog.self, from: data),
+           !catalog.batteries.isEmpty {
+            return catalog
+        }
+        return .placeholder
+    }
+
+    func save() {
+        guard let data = try? JSONEncoder().encode(self) else { return }
+        let defaults = WidgetSharedStorage.defaults
+        defaults.set(data, forKey: WidgetSharedStorage.catalogKey)
+        defaults.synchronize()
+    }
+
+    func battery(for id: String) -> SharedWidgetBattery? {
+        batteries.first { $0.id == id } ?? Self.placeholder.batteries.first { $0.id == id }
+    }
+
+    func battery(matchingOption option: String) -> SharedWidgetBattery? {
+        let id = SharedWidgetBattery.id(fromOption: option)
+        if let match = battery(for: id) { return match }
+        return batteries.first { $0.displayName == option }
+            ?? Self.placeholder.batteries.first { $0.displayName == option }
+            ?? SharedWidgetBattery(
+                id: id,
+                name: option,
+                symbolName: "battery.100percent",
+                side: nil,
+                status: "Connected",
+                level: nil,
+                isCharging: false
+            )
+    }
+}

@@ -28,11 +28,8 @@ final class DeviceStore: ObservableObject {
 
     private static let prefsKey = "onevolt.preferences"
     private static let sampleKey = "onevolt.showSample"
-    private static let appGroup = "group.growddydev.OneVolt"
-    private static let widgetSnapshotKey = "onevolt.widgetSnapshot"
 
     init() {
-        // Load persisted preferences.
         if let data = UserDefaults.standard.data(forKey: Self.prefsKey),
            let decoded = try? JSONDecoder().decode(WidgetPreferences.self, from: data) {
             self.preferences = decoded
@@ -41,12 +38,11 @@ final class DeviceStore: ObservableObject {
         }
 
         if UserDefaults.standard.object(forKey: Self.sampleKey) == nil {
-            self.showSampleDevices = true // helpful default the first time
+            self.showSampleDevices = true
         } else {
             self.showSampleDevices = UserDefaults.standard.bool(forKey: Self.sampleKey)
         }
 
-        // React to live Bluetooth updates.
         bluetooth.$devices
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.rebuild() }
@@ -64,7 +60,6 @@ final class DeviceStore: ObservableObject {
 
     // MARK: - Sorting (PRD §3 "Sorting Logic")
 
-    /// Connected devices first, then disconnected — alphabetical within each.
     private func sorted(_ input: [Device]) -> [Device] {
         input.sorted { a, b in
             if a.isOnline != b.isOnline { return a.isOnline && !b.isOnline }
@@ -77,44 +72,21 @@ final class DeviceStore: ObservableObject {
         if showSampleDevices {
             merged.append(contentsOf: SampleData.devices)
         }
-        // De-dupe by id (real data wins over samples with the same id).
         var seen = Set<String>()
         let unique = merged.filter { seen.insert($0.id).inserted }
         devices = sorted(unique)
-        persistWidgetSnapshot()
+        persistWidgetCatalog()
     }
 
     var connectedDevices: [Device] { devices.filter { $0.isOnline } }
     var disconnectedDevices: [Device] { devices.filter { !$0.isOnline } }
 
-    // MARK: - Widget selection (max 3, PRD §5)
-
-    func isSelected(_ key: String) -> Bool {
-        preferences.selectedKeys.contains(key)
-    }
-
-    var selectionIsFull: Bool {
-        preferences.selectedKeys.count >= WidgetPreferences.maxSelection
-    }
-
-    func toggleSelection(_ key: String) {
-        if let idx = preferences.selectedKeys.firstIndex(of: key) {
-            preferences.selectedKeys.remove(at: idx)
-        } else if !selectionIsFull {
-            preferences.selectedKeys.append(key)
-        }
-    }
-
-    /// The (device, reading) pairs chosen for the widget, in selection order.
-    var widgetSelection: [(device: Device, reading: BatteryReading)] {
-        preferences.selectedKeys.compactMap { key in
-            for device in devices {
-                for reading in device.selectableReadings
-                where device.selectionKey(for: reading) == key {
-                    return (device, reading)
-                }
+    /// All selectable battery rows for in-app previews.
+    var selectableRows: [(key: String, device: Device, reading: BatteryReading)] {
+        devices.flatMap { device in
+            device.selectableReadings.map { reading in
+                (key: device.selectionKey(for: reading), device: device, reading: reading)
             }
-            return nil
         }
     }
 
@@ -124,13 +96,15 @@ final class DeviceStore: ObservableObject {
         if let data = try? JSONEncoder().encode(preferences) {
             UserDefaults.standard.set(data, forKey: Self.prefsKey)
         }
-        persistWidgetSnapshot()
+        persistWidgetCatalog()
     }
 
-    private func persistWidgetSnapshot() {
-        let batteries = widgetSelection.map { device, reading in
+    /// Publishes the full live device catalog so each home-screen widget
+    /// instance can pick its own devices and resolve fresh battery levels.
+    private func persistWidgetCatalog() {
+        let batteries = selectableRows.map { key, device, reading in
             SharedWidgetBattery(
-                id: device.selectionKey(for: reading),
+                id: key,
                 name: device.name,
                 symbolName: device.kind.symbolName,
                 side: reading.side?.rawValue,
@@ -139,34 +113,13 @@ final class DeviceStore: ObservableObject {
                 isCharging: reading.isCharging
             )
         }
-        let snapshot = SharedWidgetSnapshot(
+
+        SharedWidgetCatalog(
             batteries: batteries,
-            ringColor: preferences.ringColor.rawValue,
-            appearance: preferences.appearance.rawValue
-        )
+            defaultRingColor: preferences.ringColor.rawValue,
+            defaultAppearance: preferences.appearance.rawValue
+        ).save()
 
-        guard
-            let data = try? JSONEncoder().encode(snapshot),
-            let defaults = UserDefaults(suiteName: Self.appGroup)
-        else { return }
-
-        defaults.set(data, forKey: Self.widgetSnapshotKey)
         WidgetCenter.shared.reloadTimelines(ofKind: "OneVoltWidget")
     }
-}
-
-private struct SharedWidgetBattery: Codable {
-    let id: String
-    let name: String
-    let symbolName: String
-    let side: String?
-    let status: String
-    let level: Int?
-    let isCharging: Bool
-}
-
-private struct SharedWidgetSnapshot: Codable {
-    let batteries: [SharedWidgetBattery]
-    let ringColor: String
-    let appearance: String
 }

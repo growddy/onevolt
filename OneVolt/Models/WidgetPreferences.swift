@@ -15,11 +15,11 @@ enum RingColor: String, Codable, CaseIterable, Identifiable {
 
     var color: Color {
         switch self {
-        case .green:  return Color(red: 0.20, green: 0.78, blue: 0.35) // systemGreen
-        case .blue:   return Color(red: 0.00, green: 0.48, blue: 1.00) // systemBlue
-        case .purple: return Color(red: 0.35, green: 0.34, blue: 0.84) // systemIndigo
-        case .orange: return Color(red: 1.00, green: 0.58, blue: 0.00) // systemOrange
-        case .red:    return Color(red: 1.00, green: 0.23, blue: 0.19) // systemRed
+        case .green:  return Color(red: 0.20, green: 0.78, blue: 0.35)
+        case .blue:   return Color(red: 0.00, green: 0.48, blue: 1.00)
+        case .purple: return Color(red: 0.35, green: 0.34, blue: 0.84)
+        case .orange: return Color(red: 1.00, green: 0.58, blue: 0.00)
+        case .red:    return Color(red: 1.00, green: 0.23, blue: 0.19)
         }
     }
 }
@@ -43,12 +43,9 @@ enum WidgetAppearance: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-// MARK: - Persisted widget + app preferences
+// MARK: - App-level widget defaults (per-widget device picks live on the Home Screen)
 
 struct WidgetPreferences: Codable, Equatable {
-    /// Stable keys of the readings chosen for the widget (max 3).
-    /// A key is "deviceID" or "deviceID|L" / "deviceID|R" for paired sides.
-    var selectedKeys: [String] = []
     var ringColor: RingColor = .green
     var appearance: WidgetAppearance = .system
 
@@ -58,7 +55,6 @@ struct WidgetPreferences: Codable, Equatable {
 // MARK: - Stable selection keys
 
 extension Device {
-    /// Selectable widget rows for this device (one per meaningful reading).
     var selectableReadings: [BatteryReading] { visibleReadings }
 
     func selectionKey(for reading: BatteryReading) -> String {

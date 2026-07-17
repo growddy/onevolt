@@ -1,96 +1,67 @@
 import SwiftUI
 import WidgetKit
 
-private enum WidgetStorage {
-    static let appGroup = "group.growddydev.OneVolt"
-    static let snapshotKey = "onevolt.widgetSnapshot"
-}
-
-struct WidgetBattery: Codable, Identifiable {
-    let id: String
-    let name: String
-    let symbolName: String
-    let side: String?
-    let status: String
-    let level: Int?
-    let isCharging: Bool
-}
-
-struct WidgetSnapshot: Codable {
-    let batteries: [WidgetBattery]
-    let ringColor: String
-    let appearance: String
-
-    static let placeholder = WidgetSnapshot(
-        batteries: [
-            WidgetBattery(
-                id: "airpods-L", name: "AirPods Pro", symbolName: "airpods.pro",
-                side: "L", status: "Connected", level: 86, isCharging: false
-            ),
-            WidgetBattery(
-                id: "mouse", name: "MX Master 3", symbolName: "magicmouse",
-                side: nil, status: "Connected", level: 82, isCharging: false
-            )
-        ],
-        ringColor: "green",
-        appearance: "system"
-    )
-}
-
 struct OneVoltEntry: TimelineEntry {
     let date: Date
-    let snapshot: WidgetSnapshot
+    let batteries: [SharedWidgetBattery]
+    let ringColor: String
+    let appearance: String
 }
 
-struct OneVoltProvider: TimelineProvider {
+struct OneVoltProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> OneVoltEntry {
-        OneVoltEntry(date: .now, snapshot: .placeholder)
-    }
-
-    func getSnapshot(in context: Context, completion: @escaping (OneVoltEntry) -> Void) {
-        completion(
-            OneVoltEntry(
-                date: .now,
-                snapshot: context.isPreview ? .placeholder : loadSnapshot()
-            )
+        OneVoltEntry(
+            date: .now,
+            batteries: Array(SharedWidgetCatalog.placeholder.batteries.prefix(3)),
+            ringColor: "green",
+            appearance: "system"
         )
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<OneVoltEntry>) -> Void) {
-        let entry = OneVoltEntry(date: .now, snapshot: loadSnapshot())
-        let refresh = Calendar.current.date(byAdding: .minute, value: 15, to: .now) ?? .now
-        completion(Timeline(entries: [entry], policy: .after(refresh)))
+    func snapshot(for configuration: ConfigurationAppIntent, in context: Context) async -> OneVoltEntry {
+        if context.isPreview, configuration.selectedOptions.isEmpty {
+            return placeholder(in: context)
+        }
+        return entry(for: configuration)
     }
 
-    private func loadSnapshot() -> WidgetSnapshot {
-        guard
-            let defaults = UserDefaults(suiteName: WidgetStorage.appGroup),
-            let data = defaults.data(forKey: WidgetStorage.snapshotKey),
-            let snapshot = try? JSONDecoder().decode(WidgetSnapshot.self, from: data)
-        else {
-            return WidgetSnapshot(batteries: [], ringColor: "green", appearance: "system")
+    func timeline(for configuration: ConfigurationAppIntent, in context: Context) async -> Timeline<OneVoltEntry> {
+        let entry = entry(for: configuration)
+        let refresh = Calendar.current.date(byAdding: .minute, value: 15, to: .now) ?? .now
+        return Timeline(entries: [entry], policy: .after(refresh))
+    }
+
+    private func entry(for configuration: ConfigurationAppIntent) -> OneVoltEntry {
+        let catalog = SharedWidgetCatalog.load()
+        let batteries: [SharedWidgetBattery] = configuration.selectedOptions.compactMap { option in
+            catalog.battery(matchingOption: option)
         }
-        return snapshot
+
+        return OneVoltEntry(
+            date: .now,
+            batteries: batteries,
+            ringColor: configuration.ringColor.rawValue,
+            appearance: configuration.appearance.rawValue
+        )
     }
 }
 
 struct OneVoltWidgetEntryView: View {
-    @Environment(\.widgetFamily) private var family
     @Environment(\.colorScheme) private var systemColorScheme
     let entry: OneVoltEntry
 
     private var ringColor: Color {
-        switch entry.snapshot.ringColor {
+        switch entry.ringColor {
         case "blue": .blue
         case "purple": .indigo
         case "orange": .orange
         case "red": .red
-        default: .green
+        default: Color(red: 0.20, green: 0.78, blue: 0.35)
         }
     }
 
     private var effectiveColorScheme: ColorScheme {
-        switch entry.snapshot.appearance {
+        switch entry.appearance {
         case "light": .light
         case "dark": .dark
         default: systemColorScheme
@@ -99,14 +70,22 @@ struct OneVoltWidgetEntryView: View {
 
     var body: some View {
         Group {
-            if entry.snapshot.batteries.isEmpty {
-                ContentUnavailableView {
-                    Label("OneVolt", systemImage: "battery.100percent")
-                } description: {
-                    Text("Choose devices in the OneVolt app")
+            if entry.batteries.isEmpty {
+                VStack(spacing: 10) {
+                    Image(systemName: "plus.circle")
+                        .font(.title)
+                        .foregroundStyle(.secondary)
+                    Text("Select device")
+                        .font(.headline)
+                    Text("Edit Widget to choose up to 3 devices")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                batteryGrid
+                WidgetBatteryGrid(batteries: entry.batteries, ringColor: ringColor)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .containerBackground(for: .widget) {
@@ -114,26 +93,40 @@ struct OneVoltWidgetEntryView: View {
         }
         .environment(\.colorScheme, effectiveColorScheme)
     }
+}
 
-    @ViewBuilder
-    private var batteryGrid: some View {
-        let batteries = Array(entry.snapshot.batteries.prefix(3))
-        if family == .systemSmall {
-            BatteryWidgetCell(battery: batteries[0], ringColor: ringColor, compact: false)
-        } else {
-            HStack(spacing: 14) {
-                ForEach(batteries) { battery in
-                    BatteryWidgetCell(battery: battery, ringColor: ringColor, compact: true)
+/// 1 centered · 2 side-by-side · 3 as 2+1 (no GeometryReader — more reliable in widgets)
+private struct WidgetBatteryGrid: View {
+    let batteries: [SharedWidgetBattery]
+    let ringColor: Color
+
+    var body: some View {
+        switch batteries.count {
+        case 1:
+            BatteryWidgetCell(battery: batteries[0], ringColor: ringColor, diameter: 72)
+        case 2:
+            HStack(spacing: 16) {
+                BatteryWidgetCell(battery: batteries[0], ringColor: ringColor, diameter: 58)
+                BatteryWidgetCell(battery: batteries[1], ringColor: ringColor, diameter: 58)
+            }
+        default:
+            VStack(spacing: 10) {
+                HStack(spacing: 16) {
+                    BatteryWidgetCell(battery: batteries[0], ringColor: ringColor, diameter: 52)
+                    BatteryWidgetCell(battery: batteries[1], ringColor: ringColor, diameter: 52)
                 }
+                BatteryWidgetCell(battery: batteries[2], ringColor: ringColor, diameter: 52)
             }
         }
     }
 }
 
 private struct BatteryWidgetCell: View {
-    let battery: WidgetBattery
+    let battery: SharedWidgetBattery
     let ringColor: Color
-    let compact: Bool
+    let diameter: CGFloat
+
+    private var lineWidth: CGFloat { max(4, diameter * 0.09) }
 
     private var fraction: Double {
         Double(max(0, min(100, battery.level ?? 0))) / 100
@@ -144,53 +137,44 @@ private struct BatteryWidgetCell: View {
     }
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 4) {
             ZStack {
                 Circle()
-                    .stroke(Color.secondary.opacity(0.2), lineWidth: compact ? 5 : 7)
+                    .stroke(Color.secondary.opacity(0.2), lineWidth: lineWidth)
                 Circle()
                     .trim(from: 0, to: isOnline ? fraction : 1)
                     .stroke(
                         isOnline ? ringColor : .secondary,
-                        style: StrokeStyle(lineWidth: compact ? 5 : 7, lineCap: .round)
+                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
 
                 VStack(spacing: 1) {
                     Image(systemName: battery.symbolName)
-                        .font(.system(size: compact ? 19 : 27, weight: .medium))
+                        .font(.system(size: diameter * 0.30, weight: .medium))
                     if let side = battery.side {
                         Text(side)
-                            .font(.caption2.bold())
+                            .font(.system(size: diameter * 0.16, weight: .bold))
                             .foregroundStyle(.secondary)
                     }
                 }
 
                 if battery.isCharging {
                     Image(systemName: "bolt.fill")
-                        .font(.caption.bold())
+                        .font(.system(size: diameter * 0.18, weight: .bold))
                         .foregroundStyle(ringColor)
-                        .padding(4)
+                        .padding(3)
                         .background(.background, in: Circle())
-                        .offset(y: compact ? -31 : -44)
+                        .offset(y: -diameter / 2)
                 }
             }
-            .frame(width: compact ? 66 : 92, height: compact ? 66 : 92)
+            .frame(width: diameter, height: diameter)
 
             Text(battery.level.map { "\($0)%" } ?? "—")
-                .font((compact ? Font.subheadline : Font.title3).bold())
+                .font(.system(size: max(11, diameter * 0.24), weight: .semibold))
                 .monospacedDigit()
-            Text(displayName)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .foregroundStyle(isOnline ? .primary : .secondary)
         }
-        .frame(maxWidth: .infinity)
-    }
-
-    private var displayName: String {
-        if let side = battery.side { return "\(battery.name) \(side)" }
-        return battery.name
     }
 }
 
@@ -198,17 +182,22 @@ struct OneVoltWidget: Widget {
     let kind = "OneVoltWidget"
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: OneVoltProvider()) { entry in
+        AppIntentConfiguration(kind: kind, intent: ConfigurationAppIntent.self, provider: OneVoltProvider()) { entry in
             OneVoltWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("Battery Levels")
-        .description("See the battery levels selected in OneVolt.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .description("Pick up to 3 devices for this widget.")
+        .supportedFamilies([.systemSmall])
     }
 }
 
-#Preview(as: .systemMedium) {
+#Preview(as: .systemSmall) {
     OneVoltWidget()
 } timeline: {
-    OneVoltEntry(date: .now, snapshot: .placeholder)
+    OneVoltEntry(
+        date: .now,
+        batteries: Array(SharedWidgetCatalog.placeholder.batteries.prefix(3)),
+        ringColor: "green",
+        appearance: "system"
+    )
 }
