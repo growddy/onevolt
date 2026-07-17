@@ -52,10 +52,12 @@ struct OneVoltWidgetEntryView: View {
 
     private var ringColor: Color {
         switch entry.ringColor {
-        case "blue": .blue
-        case "purple": .indigo
-        case "orange": .orange
-        case "red": .red
+        case "red": Color(red: 1.00, green: 0.23, blue: 0.19)
+        case "orange": Color(red: 1.00, green: 0.58, blue: 0.00)
+        case "yellow": Color(red: 1.00, green: 0.80, blue: 0.00)
+        case "blue": Color(red: 0.00, green: 0.48, blue: 1.00)
+        case "indigo": Color(red: 0.29, green: 0.00, blue: 0.51)
+        case "violet", "purple": Color(red: 0.56, green: 0.00, blue: 1.00)
         default: Color(red: 0.20, green: 0.78, blue: 0.35)
         }
     }
