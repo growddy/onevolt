@@ -1,6 +1,6 @@
 //
-//  BatteryIndicatorControl.swift
-//  BatteryIndicator
+//  OneVoltWidgetControl.swift
+//  OneVoltWidget
 //
 //  Created by Edward Jiang on 7/15/26.
 //
@@ -9,8 +9,8 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-struct BatteryIndicatorControl: ControlWidget {
-    static let kind: String = "growddydev.OneVolt.BatteryIndicator"
+struct OneVoltWidgetControl: ControlWidget {
+    static let kind: String = "growddydev.OneVolt.OneVoltWidget"
 
     var body: some ControlWidgetConfiguration {
         AppIntentControlConfiguration(
@@ -30,7 +30,7 @@ struct BatteryIndicatorControl: ControlWidget {
     }
 }
 
-extension BatteryIndicatorControl {
+extension OneVoltWidgetControl {
     struct Value {
         var isRunning: Bool
         var name: String
@@ -38,12 +38,12 @@ extension BatteryIndicatorControl {
 
     struct Provider: AppIntentControlValueProvider {
         func previewValue(configuration: TimerConfiguration) -> Value {
-            BatteryIndicatorControl.Value(isRunning: false, name: configuration.timerName)
+            OneVoltWidgetControl.Value(isRunning: false, name: configuration.timerName)
         }
 
         func currentValue(configuration: TimerConfiguration) async throws -> Value {
             let isRunning = true // Check if the timer is running
-            return BatteryIndicatorControl.Value(isRunning: isRunning, name: configuration.timerName)
+            return OneVoltWidgetControl.Value(isRunning: isRunning, name: configuration.timerName)
         }
     }
 }

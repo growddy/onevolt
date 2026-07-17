@@ -9,7 +9,7 @@
 /* Begin PBXBuildFile section */
 		90159DBE3007CB6700B01945 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 90159DBD3007CB6700B01945 /* WidgetKit.framework */; };
 		90159DC03007CB6700B01945 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 90159DBF3007CB6700B01945 /* SwiftUI.framework */; };
-		90159DD13007CB6800B01945 /* BatteryIndicatorExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 90159DBB3007CB6700B01945 /* BatteryIndicatorExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		90159DD13007CB6800B01945 /* OneVoltWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 90159DBB3007CB6700B01945 /* OneVoltWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -18,7 +18,7 @@
 			containerPortal = 90159DA1300090F000B01945 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 90159DBA3007CB6700B01945;
-			remoteInfo = BatteryIndicatorExtension;
+			remoteInfo = OneVoltWidgetExtension;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -29,7 +29,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				90159DD13007CB6800B01945 /* BatteryIndicatorExtension.appex in Embed Foundation Extensions */,
+				90159DD13007CB6800B01945 /* OneVoltWidgetExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -38,18 +38,18 @@
 
 /* Begin PBXFileReference section */
 		90159DA9300090F000B01945 /* OneVolt.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OneVolt.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		90159DBB3007CB6700B01945 /* BatteryIndicatorExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BatteryIndicatorExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		90159DBB3007CB6700B01945 /* OneVoltWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = OneVoltWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		90159DBD3007CB6700B01945 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		90159DBF3007CB6700B01945 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		90159DD23007CB6800B01945 /* Exceptions for "BatteryIndicator" folder in "BatteryIndicatorExtension" target */ = {
+		90159DD23007CB6800B01945 /* Exceptions for "OneVoltWidget" folder in "OneVoltWidgetExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
 			);
-			target = 90159DBA3007CB6700B01945 /* BatteryIndicatorExtension */;
+			target = 90159DBA3007CB6700B01945 /* OneVoltWidgetExtension */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -59,12 +59,12 @@
 			path = OneVolt;
 			sourceTree = "<group>";
 		};
-		90159DC13007CB6700B01945 /* BatteryIndicator */ = {
+		90159DC13007CB6700B01945 /* OneVoltWidget */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				90159DD23007CB6800B01945 /* Exceptions for "BatteryIndicator" folder in "BatteryIndicatorExtension" target */,
+				90159DD23007CB6800B01945 /* Exceptions for "OneVoltWidget" folder in "OneVoltWidgetExtension" target */,
 			);
-			path = BatteryIndicator;
+			path = OneVoltWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -93,7 +93,7 @@
 			isa = PBXGroup;
 			children = (
 				90159DAB300090F000B01945 /* OneVolt */,
-				90159DC13007CB6700B01945 /* BatteryIndicator */,
+				90159DC13007CB6700B01945 /* OneVoltWidget */,
 				90159DBC3007CB6700B01945 /* Frameworks */,
 				90159DAA300090F000B01945 /* Products */,
 			);
@@ -103,7 +103,7 @@
 			isa = PBXGroup;
 			children = (
 				90159DA9300090F000B01945 /* OneVolt.app */,
-				90159DBB3007CB6700B01945 /* BatteryIndicatorExtension.appex */,
+				90159DBB3007CB6700B01945 /* OneVoltWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -144,9 +144,9 @@
 			productReference = 90159DA9300090F000B01945 /* OneVolt.app */;
 			productType = "com.apple.product-type.application";
 		};
-		90159DBA3007CB6700B01945 /* BatteryIndicatorExtension */ = {
+		90159DBA3007CB6700B01945 /* OneVoltWidgetExtension */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 90159DD33007CB6800B01945 /* Build configuration list for PBXNativeTarget "BatteryIndicatorExtension" */;
+			buildConfigurationList = 90159DD33007CB6800B01945 /* Build configuration list for PBXNativeTarget "OneVoltWidgetExtension" */;
 			buildPhases = (
 				90159DB73007CB6700B01945 /* Sources */,
 				90159DB83007CB6700B01945 /* Frameworks */,
@@ -157,13 +157,13 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				90159DC13007CB6700B01945 /* BatteryIndicator */,
+				90159DC13007CB6700B01945 /* OneVoltWidget */,
 			);
-			name = BatteryIndicatorExtension;
+			name = OneVoltWidgetExtension;
 			packageProductDependencies = (
 			);
-			productName = BatteryIndicatorExtension;
-			productReference = 90159DBB3007CB6700B01945 /* BatteryIndicatorExtension.appex */;
+			productName = OneVoltWidgetExtension;
+			productReference = 90159DBB3007CB6700B01945 /* OneVoltWidgetExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
@@ -199,7 +199,7 @@
 			projectRoot = "";
 			targets = (
 				90159DA8300090F000B01945 /* OneVolt */,
-				90159DBA3007CB6700B01945 /* BatteryIndicatorExtension */,
+				90159DBA3007CB6700B01945 /* OneVoltWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -241,7 +241,7 @@
 /* Begin PBXTargetDependency section */
 		90159DD03007CB6800B01945 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 90159DBA3007CB6700B01945 /* BatteryIndicatorExtension */;
+			target = 90159DBA3007CB6700B01945 /* OneVoltWidgetExtension */;
 			targetProxy = 90159DCF3007CB6800B01945 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -460,8 +460,8 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 445UT5WGG9;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = BatteryIndicator/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = BatteryIndicator;
+				INFOPLIST_FILE = OneVoltWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = OneVoltWidget;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -470,7 +470,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = growddydev.OneVolt.BatteryIndicator;
+				PRODUCT_BUNDLE_IDENTIFIER = growddydev.OneVolt.OneVoltWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -492,8 +492,8 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 445UT5WGG9;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = BatteryIndicator/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = BatteryIndicator;
+				INFOPLIST_FILE = OneVoltWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = OneVoltWidget;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -502,7 +502,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = growddydev.OneVolt.BatteryIndicator;
+				PRODUCT_BUNDLE_IDENTIFIER = growddydev.OneVolt.OneVoltWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -537,7 +537,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		90159DD33007CB6800B01945 /* Build configuration list for PBXNativeTarget "BatteryIndicatorExtension" */ = {
+		90159DD33007CB6800B01945 /* Build configuration list for PBXNativeTarget "OneVoltWidgetExtension" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				90159DD43007CB6800B01945 /* Debug */,

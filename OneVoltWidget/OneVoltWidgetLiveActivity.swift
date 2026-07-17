@@ -1,6 +1,6 @@
 //
-//  BatteryIndicatorLiveActivity.swift
-//  BatteryIndicator
+//  OneVoltWidgetLiveActivity.swift
+//  OneVoltWidget
 //
 //  Created by Edward Jiang on 7/15/26.
 //
@@ -9,7 +9,7 @@ import ActivityKit
 import WidgetKit
 import SwiftUI
 
-struct BatteryIndicatorAttributes: ActivityAttributes {
+struct OneVoltWidgetAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
         // Dynamic stateful properties about your activity go here!
         var emoji: String
@@ -19,9 +19,9 @@ struct BatteryIndicatorAttributes: ActivityAttributes {
     var name: String
 }
 
-struct BatteryIndicatorLiveActivity: Widget {
+struct OneVoltWidgetLiveActivity: Widget {
     var body: some WidgetConfiguration {
-        ActivityConfiguration(for: BatteryIndicatorAttributes.self) { context in
+        ActivityConfiguration(for: OneVoltWidgetAttributes.self) { context in
             // Lock screen/banner UI goes here
             VStack {
                 Text("Hello \(context.state.emoji)")
@@ -56,25 +56,25 @@ struct BatteryIndicatorLiveActivity: Widget {
     }
 }
 
-extension BatteryIndicatorAttributes {
-    fileprivate static var preview: BatteryIndicatorAttributes {
-        BatteryIndicatorAttributes(name: "World")
+extension OneVoltWidgetAttributes {
+    fileprivate static var preview: OneVoltWidgetAttributes {
+        OneVoltWidgetAttributes(name: "World")
     }
 }
 
-extension BatteryIndicatorAttributes.ContentState {
-    fileprivate static var smiley: BatteryIndicatorAttributes.ContentState {
-        BatteryIndicatorAttributes.ContentState(emoji: "😀")
+extension OneVoltWidgetAttributes.ContentState {
+    fileprivate static var smiley: OneVoltWidgetAttributes.ContentState {
+        OneVoltWidgetAttributes.ContentState(emoji: "😀")
      }
      
-     fileprivate static var starEyes: BatteryIndicatorAttributes.ContentState {
-         BatteryIndicatorAttributes.ContentState(emoji: "🤩")
+     fileprivate static var starEyes: OneVoltWidgetAttributes.ContentState {
+         OneVoltWidgetAttributes.ContentState(emoji: "🤩")
      }
 }
 
-#Preview("Notification", as: .content, using: BatteryIndicatorAttributes.preview) {
-   BatteryIndicatorLiveActivity()
+#Preview("Notification", as: .content, using: OneVoltWidgetAttributes.preview) {
+   OneVoltWidgetLiveActivity()
 } contentStates: {
-    BatteryIndicatorAttributes.ContentState.smiley
-    BatteryIndicatorAttributes.ContentState.starEyes
+    OneVoltWidgetAttributes.ContentState.smiley
+    OneVoltWidgetAttributes.ContentState.starEyes
 }

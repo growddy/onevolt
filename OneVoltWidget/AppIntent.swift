@@ -1,6 +1,6 @@
 //
 //  AppIntent.swift
-//  BatteryIndicator
+//  OneVoltWidget
 //
 //  Created by Edward Jiang on 7/15/26.
 //

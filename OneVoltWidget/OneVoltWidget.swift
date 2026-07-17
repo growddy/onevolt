@@ -1,6 +1,6 @@
 //
-//  BatteryIndicator.swift
-//  BatteryIndicator
+//  OneVoltWidget.swift
+//  OneVoltWidget
 //
 //  Created by Edward Jiang on 7/15/26.
 //
@@ -41,7 +41,7 @@ struct SimpleEntry: TimelineEntry {
     let configuration: ConfigurationAppIntent
 }
 
-struct BatteryIndicatorEntryView : View {
+struct OneVoltWidgetEntryView : View {
     var entry: Provider.Entry
 
     var body: some View {
@@ -55,12 +55,12 @@ struct BatteryIndicatorEntryView : View {
     }
 }
 
-struct BatteryIndicator: Widget {
-    let kind: String = "BatteryIndicator"
+struct OneVoltWidget: Widget {
+    let kind: String = "OneVoltWidget"
 
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: kind, intent: ConfigurationAppIntent.self, provider: Provider()) { entry in
-            BatteryIndicatorEntryView(entry: entry)
+            OneVoltWidgetEntryView(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
     }
@@ -81,7 +81,7 @@ extension ConfigurationAppIntent {
 }
 
 #Preview(as: .systemSmall) {
-    BatteryIndicator()
+    OneVoltWidget()
 } timeline: {
     SimpleEntry(date: .now, configuration: .smiley)
     SimpleEntry(date: .now, configuration: .starEyes)

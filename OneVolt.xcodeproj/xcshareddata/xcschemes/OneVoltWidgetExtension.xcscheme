@@ -17,8 +17,8 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "90159DBA3007CB6700B01945"
-               BuildableName = "BatteryIndicatorExtension.appex"
-               BlueprintName = "BatteryIndicatorExtension"
+               BuildableName = "OneVoltWidgetExtension.appex"
+               BlueprintName = "OneVoltWidgetExtension"
                ReferencedContainer = "container:OneVolt.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
