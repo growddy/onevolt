@@ -98,6 +98,13 @@ struct SharedWidgetCatalog: Codable, Equatable {
     }
 
     func battery(matchingOption option: String) -> SharedWidgetBattery? {
+        guard !option.isEmpty,
+              option != "None",
+              option != "Device 1",
+              option != "Device 2",
+              option != "Device 3"
+        else { return nil }
+
         let id = SharedWidgetBattery.id(fromOption: option)
         if let match = battery(for: id) { return match }
         return batteries.first { $0.displayName == option }
