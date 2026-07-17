@@ -12,7 +12,5 @@ import SwiftUI
 struct OneVoltWidgetBundle: WidgetBundle {
     var body: some Widget {
         OneVoltWidget()
-        OneVoltWidgetControl()
-        OneVoltWidgetLiveActivity()
     }
 }

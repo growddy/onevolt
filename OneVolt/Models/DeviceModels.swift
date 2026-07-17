@@ -1,0 +1,113 @@
+import SwiftUI
+
+// MARK: - Device status (PRD §7 "status")
+
+enum DeviceStatus: String, Codable {
+    case connected      = "Connected"
+    case disconnected   = "Disconnected"
+    case charging       = "Charging"
+    case unknown        = "Unknown"
+
+    /// Connected + charging both count as "online" for sorting purposes.
+    var isOnline: Bool {
+        self == .connected || self == .charging
+    }
+}
+
+// MARK: - Paired side (L / R)
+
+enum PairedSide: String, Codable, CaseIterable, Identifiable {
+    case left  = "L"
+    case right = "R"
+
+    var id: String { rawValue }
+
+    var label: String { rawValue }
+    var longName: String { self == .left ? "Left" : "Right" }
+}
+
+// MARK: - Device category (drives SF Symbol iconography)
+
+enum DeviceKind: String, Codable {
+    case earbuds
+    case headphones
+    case mouse
+    case keyboard
+    case stylus
+    case speaker
+    case watch
+    case charger
+    case generic
+
+    var symbolName: String {
+        switch self {
+        case .earbuds:    return "airpods.pro"
+        case .headphones: return "headphones"
+        case .mouse:      return "magicmouse"
+        case .keyboard:   return "keyboard"
+        case .stylus:     return "applepencil"
+        case .speaker:    return "hifispeaker"
+        case .watch:      return "applewatch"
+        case .charger:    return "airpods.pro.chargingcase.wireless"
+        case .generic:    return "dot.radiowaves.left.and.right"
+        }
+    }
+}
+
+// MARK: - A single battery reading (one physical cell)
+
+struct BatteryReading: Identifiable, Codable, Equatable {
+    var id: UUID = UUID()
+    /// nil for single-battery devices, .left / .right for paired devices.
+    var side: PairedSide?
+    var status: DeviceStatus
+    /// 0...100, or nil when the level is unknown.
+    var level: Int?
+    /// Recorded whenever the reading transitions to Disconnected.
+    var lastConnected: Date?
+
+    var isCharging: Bool { status == .charging }
+}
+
+// MARK: - A logical device (may contain 1 reading, or L + R readings)
+
+struct Device: Identifiable, Codable, Equatable {
+    var id: String
+    var name: String
+    var kind: DeviceKind
+    /// One entry for standard devices; up to two (L/R) for paired devices.
+    var readings: [BatteryReading]
+
+    var isPaired: Bool {
+        readings.contains { $0.side != nil }
+    }
+
+    /// Overall device status used for grouping / sorting.
+    /// A device counts as online if any of its readings are online.
+    var overallStatus: DeviceStatus {
+        if readings.contains(where: { $0.isCharging }) { return .charging }
+        if readings.contains(where: { $0.status == .connected }) { return .connected }
+        if readings.allSatisfy({ $0.status == .unknown }) { return .unknown }
+        return .disconnected
+    }
+
+    var isOnline: Bool { overallStatus.isOnline }
+
+    /// Only readings that actually report data (PRD: if one side drops, show
+    /// the available side while keeping the grouped layout).
+    var visibleReadings: [BatteryReading] {
+        // Keep readings that have a level OR are still connected.
+        let meaningful = readings.filter { $0.level != nil || $0.status.isOnline }
+        return meaningful.isEmpty ? readings : meaningful
+    }
+}
+
+// MARK: - Relative "last connected" formatting helper
+
+extension Date {
+    func lastConnectedString(relativeTo now: Date = Date()) -> String {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .full
+        return "Last connected: " + formatter.localizedString(for: self, relativeTo: now)
+    }
+}

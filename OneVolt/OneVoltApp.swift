@@ -1,17 +1,15 @@
-//
-//  OneVoltApp.swift
-//  OneVolt
-//
-//  Created by Edward Jiang on 7/9/26.
-//
-
 import SwiftUI
 
 @main
 struct OneVoltApp: App {
+    // Centralized state, shared across every screen (PRD §7).
+    @StateObject private var store = DeviceStore()
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            AppLayout()
+                .environmentObject(store)
+                .tint(store.preferences.ringColor.color)
         }
     }
 }
