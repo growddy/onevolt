@@ -40,8 +40,8 @@ struct OneVoltProvider: AppIntentTimelineProvider {
         return OneVoltEntry(
             date: .now,
             batteries: batteries,
-            ringColor: configuration.ringColor.rawValue,
-            appearance: configuration.appearance.rawValue
+            ringColor: WidgetSharedStorage.loadRingColor(),
+            appearance: WidgetSharedStorage.loadAppearance()
         )
     }
 }
@@ -89,7 +89,11 @@ struct OneVoltWidgetEntryView: View {
             }
         }
         .containerBackground(for: .widget) {
-            Color(.systemBackground)
+            switch entry.appearance {
+            case "light": Color.white
+            case "dark": Color.black
+            default: Color(.systemBackground)
+            }
         }
         .environment(\.colorScheme, effectiveColorScheme)
     }

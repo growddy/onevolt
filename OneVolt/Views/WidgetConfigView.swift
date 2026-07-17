@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Defaults + guidance for home-screen widgets.
+/// Style + guidance for home-screen widgets.
 /// Device selection is per widget instance (Edit Widget on the Home Screen).
 struct WidgetConfigView: View {
     @EnvironmentObject private var store: DeviceStore
@@ -30,25 +30,31 @@ struct WidgetConfigView: View {
                 Text("Shows how 1–3 devices arrange in the 2×2 widget layout.")
             }
 
-            Section("Default Ring Color") {
-                RingColorPicker(selection: $store.preferences.ringColor)
-                    .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
+            Section("Ring Color") {
+                RingColorPicker(selection: Binding(
+                    get: { store.preferences.ringColor },
+                    set: { store.preferences.ringColor = $0 }
+                ))
+                .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
             }
 
             Section {
-                Picker("Appearance", selection: $store.preferences.appearance) {
+                Picker("Appearance", selection: Binding(
+                    get: { store.preferences.appearance },
+                    set: { store.preferences.appearance = $0 }
+                )) {
                     ForEach(WidgetAppearance.allCases) { appearance in
                         Text(appearance.displayName).tag(appearance)
                     }
                 }
                 .pickerStyle(.segmented)
             } header: {
-                Text("Default Appearance")
+                Text("Appearance")
             } footer: {
-                Text("New widgets start with these defaults. You can still change color and appearance per widget when editing it.")
+                Text("These apply to all OneVolt home screen widgets.")
             }
         }
-        .navigationTitle("Widget")
+        .navigationTitle("Widget Style")
         .navigationBarTitleDisplayMode(.inline)
     }
 

@@ -15,8 +15,8 @@ struct MoreView: View {
                     } label: {
                         MoreRow(icon: "square.grid.2x2.fill",
                                 tint: store.preferences.ringColor.color,
-                                title: "Widget Defaults",
-                                subtitle: "Layout preview, ring color, and appearance")
+                                title: "Widget Style",
+                                subtitle: "Ring color and appearance for home screen widgets")
                     }
                 }
 

@@ -114,12 +114,17 @@ final class DeviceStore: ObservableObject {
             )
         }
 
+        let ring = preferences.ringColor.rawValue
+        let appearance = preferences.appearance.rawValue
+
+        WidgetSharedStorage.saveStyle(ringColor: ring, appearance: appearance)
+
         SharedWidgetCatalog(
             batteries: batteries,
-            defaultRingColor: preferences.ringColor.rawValue,
-            defaultAppearance: preferences.appearance.rawValue
+            defaultRingColor: ring,
+            defaultAppearance: appearance
         ).save()
 
-        WidgetCenter.shared.reloadTimelines(ofKind: "OneVoltWidget")
+        WidgetCenter.shared.reloadAllTimelines()
     }
 }

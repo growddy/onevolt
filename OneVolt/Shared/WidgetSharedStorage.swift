@@ -4,9 +4,26 @@ import Foundation
 enum WidgetSharedStorage {
     static let appGroup = "group.growddydev.OneVolt"
     static let catalogKey = "onevolt.widgetCatalog"
+    static let ringColorKey = "onevolt.widgetRingColor"
+    static let appearanceKey = "onevolt.widgetAppearance"
 
     static var defaults: UserDefaults {
         UserDefaults(suiteName: appGroup) ?? .standard
+    }
+
+    static func saveStyle(ringColor: String, appearance: String) {
+        let defaults = Self.defaults
+        defaults.set(ringColor, forKey: ringColorKey)
+        defaults.set(appearance, forKey: appearanceKey)
+        defaults.synchronize()
+    }
+
+    static func loadRingColor() -> String {
+        defaults.string(forKey: ringColorKey) ?? "green"
+    }
+
+    static func loadAppearance() -> String {
+        defaults.string(forKey: appearanceKey) ?? "system"
     }
 }
 
@@ -24,7 +41,6 @@ struct SharedWidgetBattery: Codable, Identifiable, Hashable {
         return name
     }
 
-    /// Picker label that embeds the stable id after a delimiter.
     var displayNameWithID: String {
         "\(displayName)::\(id)"
     }
@@ -48,7 +64,6 @@ struct SharedWidgetCatalog: Codable, Equatable {
         defaultAppearance: "system"
     )
 
-    /// Always-available sample list so Edit Widget never shows an empty picker.
     static let placeholder = SharedWidgetCatalog(
         batteries: [
             SharedWidgetBattery(
@@ -78,18 +93,32 @@ struct SharedWidgetCatalog: Codable, Equatable {
 
     static func load() -> SharedWidgetCatalog {
         let defaults = WidgetSharedStorage.defaults
+        let ring = WidgetSharedStorage.loadRingColor()
+        let appearance = WidgetSharedStorage.loadAppearance()
+
         if let data = defaults.data(forKey: WidgetSharedStorage.catalogKey),
            let catalog = try? JSONDecoder().decode(SharedWidgetCatalog.self, from: data),
            !catalog.batteries.isEmpty {
-            return catalog
+            var resolved = catalog
+            resolved.defaultRingColor = ring
+            resolved.defaultAppearance = appearance
+            return resolved
         }
-        return .placeholder
+
+        var placeholder = Self.placeholder
+        placeholder.defaultRingColor = ring
+        placeholder.defaultAppearance = appearance
+        return placeholder
     }
 
     func save() {
         guard let data = try? JSONEncoder().encode(self) else { return }
         let defaults = WidgetSharedStorage.defaults
         defaults.set(data, forKey: WidgetSharedStorage.catalogKey)
+        WidgetSharedStorage.saveStyle(
+            ringColor: defaultRingColor,
+            appearance: defaultAppearance
+        )
         defaults.synchronize()
     }
 
