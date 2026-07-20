@@ -53,7 +53,7 @@ enum SampleData {
             name: "Beats Fit Pro",
             kind: .earbuds,
             readings: [
-                BatteryReading(side: .left, status: .disconnected, level: 40,
+                BatteryReading(side: .left, status: .connected, level: 40,
                                lastConnected: minutesAgo(35)),
                 BatteryReading(side: .right, status: .disconnected, level: 22,
                                lastConnected: minutesAgo(15))

@@ -27,7 +27,7 @@ struct OneVoltProvider: AppIntentTimelineProvider {
 
     func timeline(for configuration: ConfigurationAppIntent, in context: Context) async -> Timeline<OneVoltEntry> {
         let entry = entry(for: configuration)
-        let refresh = Calendar.current.date(byAdding: .minute, value: 15, to: .now) ?? .now
+        let refresh = Calendar.current.date(byAdding: .minute, value: 1, to: .now) ?? .now
         return Timeline(entries: [entry], policy: .after(refresh))
     }
 
