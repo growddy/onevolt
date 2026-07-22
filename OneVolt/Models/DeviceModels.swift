@@ -36,8 +36,10 @@ enum PairedSide: String, Codable, CaseIterable, Identifiable {
 
 // MARK: - Device category (drives SF Symbol iconography)
 
-enum DeviceKind: String, Codable {
+enum DeviceKind: String, Codable, CaseIterable, Identifiable {
     case earbuds
+    case leftBud
+    case rightBud
     case headphones
     case mouse
     case keyboard
@@ -47,9 +49,29 @@ enum DeviceKind: String, Codable {
     case charger
     case generic
 
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .earbuds:    return "Earbuds"
+        case .leftBud:    return "Left Bud"
+        case .rightBud:   return "Right Bud"
+        case .headphones: return "Headphones"
+        case .mouse:      return "Mouse"
+        case .keyboard:   return "Keyboard"
+        case .stylus:     return "Stylus"
+        case .speaker:    return "Speaker"
+        case .watch:      return "Watch"
+        case .charger:    return "Case"
+        case .generic:    return "Generic"
+        }
+    }
+
     var symbolName: String {
         switch self {
         case .earbuds:    return "airpods.pro"
+        case .leftBud:    return "airpods.pro.left"
+        case .rightBud:   return "airpods.pro.right"
         case .headphones: return "headphones"
         case .mouse:      return "magicmouse"
         case .keyboard:   return "keyboard"

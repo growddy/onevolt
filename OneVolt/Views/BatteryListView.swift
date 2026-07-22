@@ -3,8 +3,7 @@ import SwiftUI
 /// Vertically scrolling primary device list with sorting (PRD §6 "BatteryList").
 struct BatteryListView: View {
     @EnvironmentObject private var store: DeviceStore
-    @State private var renamingDevice: Device?
-    @State private var draftName = ""
+    @State private var editingDevice: Device?
 
     var body: some View {
         NavigationStack {
@@ -26,15 +25,17 @@ struct BatteryListView: View {
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Battery")
             .refreshable { store.startScanning() }
-            .sheet(item: $renamingDevice) { device in
-                RenameDeviceSheet(
-                    deviceName: device.name,
-                    draftName: $draftName,
-                    hasCustomName: store.customName(for: device.id) != nil,
-                    onSave: { store.renameDevice(id: device.id, to: $0) },
-                    onReset: { store.clearCustomName(for: device.id) }
+            .sheet(item: $editingDevice) { device in
+                EditDeviceSheet(
+                    draftName: device.name,
+                    selectedKind: device.kind,
+                    hasCustomization: store.hasCustomization(for: device.id),
+                    onSave: { name, kind in
+                        store.updateDevice(id: device.id, name: name, kind: kind)
+                    },
+                    onReset: { store.clearCustomization(for: device.id) }
                 )
-                .presentationDetents([.height(220)])
+                .presentationDetents([.medium, .large])
             }
         }
     }
@@ -57,9 +58,8 @@ struct BatteryListView: View {
                         }
                     }
                     .contextMenu {
-                        Button("Rename", systemImage: "pencil") {
-                            draftName = device.name
-                            renamingDevice = device
+                        Button("Edit", systemImage: "pencil") {
+                            editingDevice = device
                         }
                     }
                 }
@@ -68,35 +68,56 @@ struct BatteryListView: View {
     }
 }
 
-// MARK: - Rename sheet
+// MARK: - Edit sheet (name + icon)
 
-private struct RenameDeviceSheet: View {
-    let deviceName: String
-    @Binding var draftName: String
-    let hasCustomName: Bool
-    let onSave: (String) -> Void
+private struct EditDeviceSheet: View {
+    @State var draftName: String
+    @State var selectedKind: DeviceKind
+    let hasCustomization: Bool
+    let onSave: (String, DeviceKind) -> Void
     let onReset: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focused: Bool
 
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 3)
+
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Device name", text: $draftName)
-                    .textInputAutocapitalization(.words)
-                    .focused($focused)
-                    .submitLabel(.done)
-                    .onSubmit(save)
+                Section("Name") {
+                    TextField("Device name", text: $draftName)
+                        .textInputAutocapitalization(.words)
+                        .focused($focused)
+                        .submitLabel(.done)
+                }
 
-                if hasCustomName {
-                    Button("Reset to Original Name", role: .destructive) {
-                        onReset()
-                        dismiss()
+                Section("Icon") {
+                    LazyVGrid(columns: columns, spacing: 12) {
+                        ForEach(DeviceKind.allCases) { kind in
+                            IconChoiceButton(
+                                kind: kind,
+                                isSelected: selectedKind == kind
+                            ) {
+                                selectedKind = kind
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                    .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
+                }
+
+                if hasCustomization {
+                    Section {
+                        Button("Reset to Original", role: .destructive) {
+                            onReset()
+                            dismiss()
+                        }
                     }
                 }
             }
-            .navigationTitle("Rename")
+            .navigationTitle("Edit Device")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -112,8 +133,40 @@ private struct RenameDeviceSheet: View {
     }
 
     private func save() {
-        onSave(draftName)
+        onSave(draftName, selectedKind)
         dismiss()
+    }
+}
+
+private struct IconChoiceButton: View {
+    let kind: DeviceKind
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Color.primary.opacity(isSelected ? 0.12 : 0.06))
+                        .frame(height: 56)
+                    Image(systemName: kind.symbolName)
+                        .font(.system(size: 22, weight: .medium))
+                        .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
+                }
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(isSelected ? Color.accentColor : Color.clear, lineWidth: 2)
+                )
+
+                Text(kind.displayName)
+                    .font(.caption2)
+                    .foregroundStyle(isSelected ? .primary : .secondary)
+                    .lineLimit(1)
+            }
+        }
+        .accessibilityLabel(kind.displayName)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

@@ -3,7 +3,11 @@ import CoreBluetooth
 import Combine
 
 /// Reads battery levels from Bluetooth LE peripherals that expose the
-/// standard GATT Battery Service (`0x180F` / `0x2A19`).
+/// standard GATT Battery Service (`0x180F`).
+///
+/// - Battery Level (`0x2A19`) — percentage
+/// - Battery Level Status (`0x2BED`) — charge state (BAS 1.1)
+/// - Battery Power State (`0x2A1A`) — legacy charge state
 ///
 /// AirPods and many Apple accessories do not expose this service and cannot
 /// be read via public APIs.
@@ -19,9 +23,14 @@ final class BluetoothManager: NSObject, ObservableObject {
     private var central: CBCentralManager!
     private let batteryService = CBUUID(string: "180F")
     private let batteryLevelCharacteristic = CBUUID(string: "2A19")
+    private let batteryLevelStatusCharacteristic = CBUUID(string: "2BED")
+    private let batteryPowerStateCharacteristic = CBUUID(string: "2A1A")
 
     private var tracked: [UUID: CBPeripheral] = [:]
     private var levels: [UUID: Int] = [:]
+    private var charging: [UUID: Bool] = [:]
+    /// Prefer Battery Level Status (`0x2BED`) over legacy Power State (`0x2A1A`).
+    private var hasLevelStatus: Set<UUID> = []
     private var lastSeen: [UUID: Date] = [:]
     private var confirmedBattery: Set<UUID> = []
     private var connecting: Set<UUID> = []
@@ -80,6 +89,8 @@ final class BluetoothManager: NSObject, ObservableObject {
         let id = peripheral.identifier
         tracked.removeValue(forKey: id)
         levels.removeValue(forKey: id)
+        charging.removeValue(forKey: id)
+        hasLevelStatus.remove(id)
         lastSeen.removeValue(forKey: id)
         confirmedBattery.remove(id)
         connecting.remove(id)
@@ -112,9 +123,19 @@ final class BluetoothManager: NSObject, ObservableObject {
             guard confirmedBattery.contains(id) || levels[id] != nil else { return nil }
 
             let connected = peripheral.state == .connected
+            let isCharging = connected && (charging[id] == true)
+            let status: DeviceStatus
+            if !connected {
+                status = .disconnected
+            } else if isCharging {
+                status = .charging
+            } else {
+                status = .connected
+            }
+
             let reading = BatteryReading(
                 side: nil,
-                status: connected ? .connected : .disconnected,
+                status: status,
                 level: levels[id],
                 lastConnected: connected ? nil : lastSeen[id]
             )
@@ -131,6 +152,25 @@ final class BluetoothManager: NSObject, ObservableObject {
         DispatchQueue.main.async { [weak self] in
             self?.devices = snapshot
         }
+    }
+
+    // MARK: - Charge-state parsers
+
+    /// Battery Level Status (`0x2BED`): Flags (1) + Power State (2, LE).
+    /// Charge State lives in bits 5–6 of Power State; `0b01` = Charging.
+    private static func isChargingFromLevelStatus(_ data: Data) -> Bool? {
+        guard data.count >= 3 else { return nil }
+        let powerState = UInt16(data[1]) | (UInt16(data[2]) << 8)
+        let chargeState = (powerState >> 5) & 0b11
+        return chargeState == 0b01
+    }
+
+    /// Legacy Battery Power State (`0x2A1A`): 1 octet.
+    /// Charge State lives in bits 6–7; `0b01` = Charging.
+    private static func isChargingFromPowerState(_ data: Data) -> Bool? {
+        guard let byte = data.first else { return nil }
+        let chargeState = (byte >> 6) & 0b11
+        return chargeState == 0b01
     }
 }
 
@@ -181,6 +221,7 @@ extension BluetoothManager: CBCentralManagerDelegate {
     ) {
         lastSeen[peripheral.identifier] = Date()
         connecting.remove(peripheral.identifier)
+        charging[peripheral.identifier] = false
         publish()
         if confirmedBattery.contains(peripheral.identifier) || levels[peripheral.identifier] != nil {
             adopt(peripheral)
@@ -203,7 +244,14 @@ extension BluetoothManager: CBPeripheralDelegate {
         }
 
         confirmedBattery.insert(peripheral.identifier)
-        peripheral.discoverCharacteristics([batteryLevelCharacteristic], for: service)
+        peripheral.discoverCharacteristics(
+            [
+                batteryLevelCharacteristic,
+                batteryLevelStatusCharacteristic,
+                batteryPowerStateCharacteristic
+            ],
+            for: service
+        )
         publish()
     }
 
@@ -213,10 +261,18 @@ extension BluetoothManager: CBPeripheralDelegate {
         error: Error?
     ) {
         guard let characteristics = service.characteristics else { return }
-        for characteristic in characteristics where characteristic.uuid == batteryLevelCharacteristic {
-            peripheral.readValue(for: characteristic)
-            if characteristic.properties.contains(.notify) {
-                peripheral.setNotifyValue(true, for: characteristic)
+        for characteristic in characteristics {
+            switch characteristic.uuid {
+            case batteryLevelCharacteristic,
+                 batteryLevelStatusCharacteristic,
+                 batteryPowerStateCharacteristic:
+                peripheral.readValue(for: characteristic)
+                if characteristic.properties.contains(.notify)
+                    || characteristic.properties.contains(.indicate) {
+                    peripheral.setNotifyValue(true, for: characteristic)
+                }
+            default:
+                break
             }
         }
     }
@@ -226,10 +282,32 @@ extension BluetoothManager: CBPeripheralDelegate {
         didUpdateValueFor characteristic: CBCharacteristic,
         error: Error?
     ) {
-        guard characteristic.uuid == batteryLevelCharacteristic,
-              let data = characteristic.value, let byte = data.first else { return }
-        levels[peripheral.identifier] = Int(byte)
-        confirmedBattery.insert(peripheral.identifier)
-        publish()
+        guard error == nil, let data = characteristic.value, !data.isEmpty else { return }
+        let id = peripheral.identifier
+
+        switch characteristic.uuid {
+        case batteryLevelCharacteristic:
+            levels[id] = Int(data[0])
+            confirmedBattery.insert(id)
+            publish()
+
+        case batteryLevelStatusCharacteristic:
+            if let value = Self.isChargingFromLevelStatus(data) {
+                hasLevelStatus.insert(id)
+                charging[id] = value
+                publish()
+            }
+
+        case batteryPowerStateCharacteristic:
+            // Prefer Battery Level Status when both are present.
+            if !hasLevelStatus.contains(id),
+               let value = Self.isChargingFromPowerState(data) {
+                charging[id] = value
+                publish()
+            }
+
+        default:
+            break
+        }
     }
 }

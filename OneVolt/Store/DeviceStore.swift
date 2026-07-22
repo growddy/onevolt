@@ -29,10 +29,12 @@ final class DeviceStore: ObservableObject {
     private var lastPublishedCatalogIDs: [String] = []
     private var lastPublishedNameSignature: String = ""
     private var customNames: [String: String] = [:]
+    private var customKinds: [String: DeviceKind] = [:]
 
     private static let prefsKey = "onevolt.preferences"
     private static let sampleKey = "onevolt.showSample"
     private static let customNamesKey = "onevolt.customDeviceNames"
+    private static let customKindsKey = "onevolt.customDeviceKinds"
 
     init() {
         if let data = UserDefaults.standard.data(forKey: Self.prefsKey),
@@ -53,6 +55,11 @@ final class DeviceStore: ObservableObject {
             customNames = decoded
         }
 
+        if let data = UserDefaults.standard.data(forKey: Self.customKindsKey),
+           let decoded = try? JSONDecoder().decode([String: DeviceKind].self, from: data) {
+            customKinds = decoded
+        }
+
         bluetooth.$devices
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.rebuild() }
@@ -68,27 +75,66 @@ final class DeviceStore: ObservableObject {
     func startScanning() { bluetooth.startScanning() }
     func stopScanning()  { bluetooth.stopScanning() }
 
-    // MARK: - Rename
+    // MARK: - Customize (name + icon)
 
     func customName(for id: String) -> String? {
         customNames[id]
     }
 
-    func renameDevice(id: String, to name: String) {
+    func customKind(for id: String) -> DeviceKind? {
+        customKinds[id]
+    }
+
+    func hasCustomization(for id: String) -> Bool {
+        customNames[id] != nil || customKinds[id] != nil
+    }
+
+    func naturalName(for id: String) -> String? {
+        sourceDevice(id: id)?.name
+    }
+
+    func naturalKind(for id: String) -> DeviceKind? {
+        sourceDevice(id: id)?.kind
+    }
+
+    func updateDevice(id: String, name: String, kind: DeviceKind) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty {
+        let naturalName = naturalName(for: id)
+        let naturalKind = naturalKind(for: id) ?? kind
+
+        if trimmed.isEmpty || trimmed == naturalName {
             customNames.removeValue(forKey: id)
         } else {
             customNames[id] = trimmed
         }
+
+        if kind == naturalKind {
+            customKinds.removeValue(forKey: id)
+        } else {
+            customKinds[id] = kind
+        }
+
         persistCustomNames()
+        persistCustomKinds()
         rebuild()
     }
 
-    func clearCustomName(for id: String) {
+    func clearCustomization(for id: String) {
         customNames.removeValue(forKey: id)
+        customKinds.removeValue(forKey: id)
         persistCustomNames()
+        persistCustomKinds()
         rebuild()
+    }
+
+    private func sourceDevice(id: String) -> Device? {
+        if let device = bluetooth.devices.first(where: { $0.id == id }) {
+            return device
+        }
+        if showSampleDevices {
+            return SampleData.devices.first(where: { $0.id == id })
+        }
+        return nil
     }
 
     // MARK: - Sorting (PRD §3 "Sorting Logic")
@@ -107,13 +153,17 @@ final class DeviceStore: ObservableObject {
         }
         var seen = Set<String>()
         let unique = merged.filter { seen.insert($0.id).inserted }
-        let named = unique.map { device -> Device in
-            guard let custom = customNames[device.id], !custom.isEmpty else { return device }
+        let customized = unique.map { device -> Device in
             var copy = device
-            copy.name = custom
+            if let custom = customNames[device.id], !custom.isEmpty {
+                copy.name = custom
+            }
+            if let kind = customKinds[device.id] {
+                copy.kind = kind
+            }
             return copy
         }
-        devices = sorted(named)
+        devices = sorted(customized)
         persistWidgetCatalog()
     }
 
@@ -134,6 +184,12 @@ final class DeviceStore: ObservableObject {
     private func persistCustomNames() {
         if let data = try? JSONEncoder().encode(customNames) {
             UserDefaults.standard.set(data, forKey: Self.customNamesKey)
+        }
+    }
+
+    private func persistCustomKinds() {
+        if let data = try? JSONEncoder().encode(customKinds) {
+            UserDefaults.standard.set(data, forKey: Self.customKindsKey)
         }
     }
 
@@ -162,7 +218,7 @@ final class DeviceStore: ObservableObject {
         let ring = preferences.ringColor.rawValue
         let appearance = preferences.appearance.rawValue
         let ids = batteries.map(\.id)
-        let nameSignature = batteries.map { "\($0.id)|\($0.name)" }.joined(separator: ";")
+        let nameSignature = batteries.map { "\($0.id)|\($0.name)|\($0.symbolName)" }.joined(separator: ";")
 
         WidgetSharedStorage.saveStyle(ringColor: ring, appearance: appearance)
 
