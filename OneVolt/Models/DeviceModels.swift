@@ -23,7 +23,15 @@ enum PairedSide: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     var label: String { rawValue }
+
     var longName: String { self == .left ? "Left" : "Right" }
+
+    var sortOrder: Int {
+        switch self {
+        case .left:  return 0
+        case .right: return 1
+        }
+    }
 }
 
 // MARK: - Device category (drives SF Symbol iconography)
@@ -51,6 +59,20 @@ enum DeviceKind: String, Codable {
         case .charger:    return "airpods.pro.chargingcase.wireless"
         case .generic:    return "dot.radiowaves.left.and.right"
         }
+    }
+
+    static func inferred(from name: String) -> DeviceKind {
+        let n = name.lowercased()
+        if n.contains("pod") || n.contains("buds") || n.contains("earbud") || n.contains("hearing") {
+            return .earbuds
+        }
+        if n.contains("headphone") || n.contains("phones") || n.contains("beats") { return .headphones }
+        if n.contains("mouse") || n.contains("mx master") { return .mouse }
+        if n.contains("keyboard") { return .keyboard }
+        if n.contains("pencil") || n.contains("stylus") || n.contains("pen") { return .stylus }
+        if n.contains("speaker") || n.contains("homepod") { return .speaker }
+        if n.contains("watch") { return .watch }
+        return .generic
     }
 }
 

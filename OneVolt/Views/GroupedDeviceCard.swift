@@ -8,7 +8,9 @@ struct GroupedDeviceCard: View {
 
     private var rows: [BatteryReading] {
         // Show only sides that report data, but keep the grouped container.
-        device.visibleReadings.sorted { ($0.side?.rawValue ?? "") < ($1.side?.rawValue ?? "") }
+        device.visibleReadings.sorted {
+            ($0.side?.sortOrder ?? 99) < ($1.side?.sortOrder ?? 99)
+        }
     }
 
     var body: some View {

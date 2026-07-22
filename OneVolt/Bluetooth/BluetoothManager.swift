@@ -2,15 +2,11 @@ import Foundation
 import CoreBluetooth
 import Combine
 
-/// Reads REAL battery levels from Bluetooth LE peripherals that expose the
-/// standard GATT Battery Service.
+/// Reads battery levels from Bluetooth LE peripherals that expose the
+/// standard GATT Battery Service (`0x180F` / `0x2A19`).
 ///
-///   Battery Service            UUID 0x180F
-///   Battery Level characteristic UUID 0x2A19  (1 byte, 0...100 %)
-///
-/// Note on scope: Apple does not provide a public API to read the battery of
-/// AirPods or classic Bluetooth accessories from a third-party app. Only BLE
-/// devices that expose the standard Battery Service can be read here.
+/// AirPods and many Apple accessories do not expose this service and cannot
+/// be read via public APIs.
 final class BluetoothManager: NSObject, ObservableObject {
 
     enum State: String {
@@ -22,13 +18,14 @@ final class BluetoothManager: NSObject, ObservableObject {
 
     private var central: CBCentralManager!
     private let batteryService = CBUUID(string: "180F")
-    private let batteryLevel = CBUUID(string: "2A19")
+    private let batteryLevelCharacteristic = CBUUID(string: "2A19")
 
     private var tracked: [UUID: CBPeripheral] = [:]
     private var levels: [UUID: Int] = [:]
     private var lastSeen: [UUID: Date] = [:]
     private var confirmedBattery: Set<UUID> = []
     private var connecting: Set<UUID> = []
+    private var rejected: Set<UUID> = []
 
     override init() {
         super.init()
@@ -39,13 +36,11 @@ final class BluetoothManager: NSObject, ObservableObject {
         guard central.state == .poweredOn else { return }
         state = .scanning
 
-        // Already-connected system BLE devices (often the fastest path).
         let connected = central.retrieveConnectedPeripherals(withServices: [batteryService])
         for peripheral in connected {
             adopt(peripheral)
         }
 
-        // Broad scan: many accessories don't advertise 0x180F even when they support it.
         central.scanForPeripherals(
             withServices: nil,
             options: [CBCentralManagerScanOptionAllowDuplicatesKey: false]
@@ -81,21 +76,37 @@ final class BluetoothManager: NSObject, ObservableObject {
         }
     }
 
-    private func drop(_ peripheral: CBPeripheral) {
+    private func drop(_ peripheral: CBPeripheral, reject: Bool = false) {
         let id = peripheral.identifier
         tracked.removeValue(forKey: id)
         levels.removeValue(forKey: id)
         lastSeen.removeValue(forKey: id)
         confirmedBattery.remove(id)
         connecting.remove(id)
+        if reject { rejected.insert(id) }
         if peripheral.state == .connected || peripheral.state == .connecting {
             central.cancelPeripheralConnection(peripheral)
         }
         publish()
     }
 
+    private func shouldProbe(
+        _ peripheral: CBPeripheral,
+        advertisementData: [String: Any]
+    ) -> Bool {
+        let id = peripheral.identifier
+        if tracked[id] != nil { return false }
+        if rejected.contains(id) { return false }
+
+        let advertised = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []
+        if advertised.contains(batteryService) { return true }
+
+        let localName = advertisementData[CBAdvertisementDataLocalNameKey] as? String
+        let name = (peripheral.name ?? localName)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !(name?.isEmpty ?? true)
+    }
+
     private func publish() {
-        // Only surface peripherals that actually expose Battery Service (or already have a level).
         let mapped: [Device] = tracked.values.compactMap { peripheral in
             let id = peripheral.identifier
             guard confirmedBattery.contains(id) || levels[id] != nil else { return nil }
@@ -108,37 +119,18 @@ final class BluetoothManager: NSObject, ObservableObject {
                 lastConnected: connected ? nil : lastSeen[id]
             )
             let name = peripheral.name ?? "Bluetooth Device"
-            return Device(id: id.uuidString, name: name, kind: kind(for: name), readings: [reading])
+            return Device(
+                id: id.uuidString,
+                name: name,
+                kind: DeviceKind.inferred(from: name),
+                readings: [reading]
+            )
         }
 
         let snapshot = mapped
         DispatchQueue.main.async { [weak self] in
             self?.devices = snapshot
         }
-    }
-
-    private func kind(for name: String) -> DeviceKind {
-        let n = name.lowercased()
-        if n.contains("pod") || n.contains("buds") || n.contains("earbud") { return .earbuds }
-        if n.contains("headphone") || n.contains("phones") || n.contains("beats") { return .headphones }
-        if n.contains("mouse") || n.contains("mx master") { return .mouse }
-        if n.contains("keyboard") { return .keyboard }
-        if n.contains("pencil") || n.contains("stylus") || n.contains("pen") { return .stylus }
-        if n.contains("speaker") || n.contains("homepod") { return .speaker }
-        if n.contains("watch") { return .watch }
-        return .generic
-    }
-
-    private func shouldProbe(_ peripheral: CBPeripheral, advertisementData: [String: Any]) -> Bool {
-        if tracked[peripheral.identifier] != nil { return false }
-
-        let advertised = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []
-        if advertised.contains(batteryService) { return true }
-
-        let localName = advertisementData[CBAdvertisementDataLocalNameKey] as? String
-        let name = (peripheral.name ?? localName)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Named peripherals are much more likely to be user accessories (e.g. MX Master).
-        return !(name?.isEmpty ?? true)
     }
 }
 
@@ -156,10 +148,12 @@ extension BluetoothManager: CBCentralManagerDelegate {
         }
     }
 
-    func centralManager(_ central: CBCentralManager,
-                        didDiscover peripheral: CBPeripheral,
-                        advertisementData: [String: Any],
-                        rssi RSSI: NSNumber) {
+    func centralManager(
+        _ central: CBCentralManager,
+        didDiscover peripheral: CBPeripheral,
+        advertisementData: [String: Any],
+        rssi RSSI: NSNumber
+    ) {
         guard shouldProbe(peripheral, advertisementData: advertisementData) else { return }
         adopt(peripheral)
     }
@@ -171,20 +165,23 @@ extension BluetoothManager: CBCentralManagerDelegate {
         publish()
     }
 
-    func centralManager(_ central: CBCentralManager,
-                        didFailToConnect peripheral: CBPeripheral,
-                        error: Error?) {
+    func centralManager(
+        _ central: CBCentralManager,
+        didFailToConnect peripheral: CBPeripheral,
+        error: Error?
+    ) {
         connecting.remove(peripheral.identifier)
-        drop(peripheral)
+        drop(peripheral, reject: true)
     }
 
-    func centralManager(_ central: CBCentralManager,
-                        didDisconnectPeripheral peripheral: CBPeripheral,
-                        error: Error?) {
+    func centralManager(
+        _ central: CBCentralManager,
+        didDisconnectPeripheral peripheral: CBPeripheral,
+        error: Error?
+    ) {
         lastSeen[peripheral.identifier] = Date()
         connecting.remove(peripheral.identifier)
         publish()
-        // Keep known battery devices fresh.
         if confirmedBattery.contains(peripheral.identifier) || levels[peripheral.identifier] != nil {
             adopt(peripheral)
         }
@@ -196,26 +193,27 @@ extension BluetoothManager: CBCentralManagerDelegate {
 extension BluetoothManager: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         guard error == nil, let services = peripheral.services else {
-            drop(peripheral)
+            drop(peripheral, reject: true)
             return
         }
 
         guard let service = services.first(where: { $0.uuid == batteryService }) else {
-            // Nearby BLE device without battery service — ignore.
-            drop(peripheral)
+            drop(peripheral, reject: true)
             return
         }
 
         confirmedBattery.insert(peripheral.identifier)
-        peripheral.discoverCharacteristics([batteryLevel], for: service)
+        peripheral.discoverCharacteristics([batteryLevelCharacteristic], for: service)
         publish()
     }
 
-    func peripheral(_ peripheral: CBPeripheral,
-                    didDiscoverCharacteristicsFor service: CBService,
-                    error: Error?) {
+    func peripheral(
+        _ peripheral: CBPeripheral,
+        didDiscoverCharacteristicsFor service: CBService,
+        error: Error?
+    ) {
         guard let characteristics = service.characteristics else { return }
-        for characteristic in characteristics where characteristic.uuid == batteryLevel {
+        for characteristic in characteristics where characteristic.uuid == batteryLevelCharacteristic {
             peripheral.readValue(for: characteristic)
             if characteristic.properties.contains(.notify) {
                 peripheral.setNotifyValue(true, for: characteristic)
@@ -223,10 +221,12 @@ extension BluetoothManager: CBPeripheralDelegate {
         }
     }
 
-    func peripheral(_ peripheral: CBPeripheral,
-                    didUpdateValueFor characteristic: CBCharacteristic,
-                    error: Error?) {
-        guard characteristic.uuid == batteryLevel,
+    func peripheral(
+        _ peripheral: CBPeripheral,
+        didUpdateValueFor characteristic: CBCharacteristic,
+        error: Error?
+    ) {
+        guard characteristic.uuid == batteryLevelCharacteristic,
               let data = characteristic.value, let byte = data.first else { return }
         levels[peripheral.identifier] = Int(byte)
         confirmedBattery.insert(peripheral.identifier)

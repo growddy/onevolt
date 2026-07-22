@@ -1,40 +1,40 @@
 import AppIntents
 import WidgetKit
 
-enum WidgetDeviceSelection {
-    static let clearLabels: Set<String> = ["Device 1", "Device 2", "Device 3", "Device 4"]
+/// Selectable device for widget configuration. Uses stable `id`s so the
+/// Home Screen picker doesn't dismiss when battery levels refresh.
+struct WidgetDeviceEntity: AppEntity, Identifiable {
+    let id: String
+    let title: String
 
-    static func options(clearLabel: String) -> [String] {
-        [clearLabel] + SharedWidgetCatalog.load().batteries.map(\.displayName)
-    }
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Device")
+    static var defaultQuery = WidgetDeviceEntityQuery()
 
-    static func isCleared(_ option: String?) -> Bool {
-        guard let option, !option.isEmpty else { return true }
-        return clearLabels.contains(option) || option == "None"
-    }
-}
-
-struct Device1OptionsProvider: DynamicOptionsProvider {
-    func results() async throws -> [String] {
-        WidgetDeviceSelection.options(clearLabel: "Device 1")
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(title)")
     }
 }
 
-struct Device2OptionsProvider: DynamicOptionsProvider {
-    func results() async throws -> [String] {
-        WidgetDeviceSelection.options(clearLabel: "Device 2")
+struct WidgetDeviceEntityQuery: EntityQuery {
+    func entities(for identifiers: [String]) async throws -> [WidgetDeviceEntity] {
+        let catalog = SharedWidgetCatalog.load()
+        return identifiers.compactMap { id in
+            if let battery = catalog.battery(for: id) {
+                return WidgetDeviceEntity(id: battery.id, title: battery.displayName)
+            }
+            // Keep previously selected devices resolvable even if they left the catalog.
+            return WidgetDeviceEntity(id: id, title: id)
+        }
     }
-}
 
-struct Device3OptionsProvider: DynamicOptionsProvider {
-    func results() async throws -> [String] {
-        WidgetDeviceSelection.options(clearLabel: "Device 3")
+    func suggestedEntities() async throws -> [WidgetDeviceEntity] {
+        SharedWidgetCatalog.load().batteries.map {
+            WidgetDeviceEntity(id: $0.id, title: $0.displayName)
+        }
     }
-}
 
-struct Device4OptionsProvider: DynamicOptionsProvider {
-    func results() async throws -> [String] {
-        WidgetDeviceSelection.options(clearLabel: "Device 4")
+    func defaultResult() async -> WidgetDeviceEntity? {
+        nil
     }
 }
 
@@ -42,17 +42,17 @@ struct ConfigurationAppIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Battery Levels"
     static var description = IntentDescription("Choose which devices appear on this widget.")
 
-    @Parameter(title: "Device 1", optionsProvider: Device1OptionsProvider())
-    var device1: String?
+    @Parameter(title: "Device 1")
+    var device1: WidgetDeviceEntity?
 
-    @Parameter(title: "Device 2", optionsProvider: Device2OptionsProvider())
-    var device2: String?
+    @Parameter(title: "Device 2")
+    var device2: WidgetDeviceEntity?
 
-    @Parameter(title: "Device 3", optionsProvider: Device3OptionsProvider())
-    var device3: String?
+    @Parameter(title: "Device 3")
+    var device3: WidgetDeviceEntity?
 
-    @Parameter(title: "Device 4", optionsProvider: Device4OptionsProvider())
-    var device4: String?
+    @Parameter(title: "Device 4")
+    var device4: WidgetDeviceEntity?
 
     static var parameterSummary: some ParameterSummary {
         Summary {
@@ -63,9 +63,8 @@ struct ConfigurationAppIntent: WidgetConfigurationIntent {
         }
     }
 
-    var selectedOptions: [String] {
-        [device1, device2, device3, device4].compactMap { option in
-            WidgetDeviceSelection.isCleared(option) ? nil : option
-        }
+    /// Stable device ids chosen for this widget instance.
+    var selectedIDs: [String] {
+        [device1?.id, device2?.id, device3?.id, device4?.id].compactMap { $0 }
     }
 }

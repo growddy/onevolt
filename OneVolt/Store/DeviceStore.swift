@@ -25,6 +25,8 @@ final class DeviceStore: ObservableObject {
 
     private let bluetooth = BluetoothManager()
     private var cancellables = Set<AnyCancellable>()
+    private var widgetReloadTask: Task<Void, Never>?
+    private var lastPublishedCatalogIDs: [String] = []
 
     private static let prefsKey = "onevolt.preferences"
     private static let sampleKey = "onevolt.showSample"
@@ -116,6 +118,7 @@ final class DeviceStore: ObservableObject {
 
         let ring = preferences.ringColor.rawValue
         let appearance = preferences.appearance.rawValue
+        let ids = batteries.map(\.id)
 
         WidgetSharedStorage.saveStyle(ringColor: ring, appearance: appearance)
 
@@ -125,6 +128,23 @@ final class DeviceStore: ObservableObject {
             defaultAppearance: appearance
         ).save()
 
-        WidgetCenter.shared.reloadAllTimelines()
+        // Avoid slamming WidgetKit on every BLE level tick — that dismisses
+        // the Home Screen "Select device" picker while options refresh.
+        let idsChanged = ids != lastPublishedCatalogIDs
+        lastPublishedCatalogIDs = ids
+        scheduleWidgetReload(immediate: idsChanged)
+    }
+
+    private func scheduleWidgetReload(immediate: Bool) {
+        widgetReloadTask?.cancel()
+        if immediate {
+            WidgetCenter.shared.reloadAllTimelines()
+            return
+        }
+        widgetReloadTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(8))
+            guard !Task.isCancelled else { return }
+            WidgetCenter.shared.reloadAllTimelines()
+        }
     }
 }

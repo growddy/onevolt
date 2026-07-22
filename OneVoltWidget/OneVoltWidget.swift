@@ -19,7 +19,7 @@ struct OneVoltProvider: AppIntentTimelineProvider {
     }
 
     func snapshot(for configuration: ConfigurationAppIntent, in context: Context) async -> OneVoltEntry {
-        if context.isPreview, configuration.selectedOptions.isEmpty {
+        if context.isPreview, configuration.selectedIDs.isEmpty {
             return placeholder(in: context)
         }
         return entry(for: configuration)
@@ -33,8 +33,8 @@ struct OneVoltProvider: AppIntentTimelineProvider {
 
     private func entry(for configuration: ConfigurationAppIntent) -> OneVoltEntry {
         let catalog = SharedWidgetCatalog.load()
-        let batteries: [SharedWidgetBattery] = configuration.selectedOptions.compactMap { option in
-            catalog.battery(matchingOption: option)
+        let batteries: [SharedWidgetBattery] = configuration.selectedIDs.compactMap { id in
+            catalog.battery(for: id)
         }
 
         return OneVoltEntry(
