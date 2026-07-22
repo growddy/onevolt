@@ -7,18 +7,27 @@ struct WidgetDeviceEntity: AppEntity, Identifiable {
     let id: String
     let title: String
 
+    /// Sentinel so each slot can be cleared (stop tracking that device).
+    static let clearID = "__none__"
+    static let none = WidgetDeviceEntity(id: clearID, title: "None")
+
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Device")
     static var defaultQuery = WidgetDeviceEntityQuery()
 
     var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(title: "\(title)")
     }
+
+    var isClear: Bool { id == Self.clearID }
 }
 
 struct WidgetDeviceEntityQuery: EntityQuery {
     func entities(for identifiers: [String]) async throws -> [WidgetDeviceEntity] {
         let catalog = SharedWidgetCatalog.load()
         return identifiers.compactMap { id in
+            if id == WidgetDeviceEntity.clearID {
+                return WidgetDeviceEntity.none
+            }
             if let battery = catalog.battery(for: id) {
                 return WidgetDeviceEntity(id: battery.id, title: battery.displayName)
             }
@@ -28,13 +37,14 @@ struct WidgetDeviceEntityQuery: EntityQuery {
     }
 
     func suggestedEntities() async throws -> [WidgetDeviceEntity] {
-        SharedWidgetCatalog.load().batteries.map {
+        let devices = SharedWidgetCatalog.load().batteries.map {
             WidgetDeviceEntity(id: $0.id, title: $0.displayName)
         }
+        return [WidgetDeviceEntity.none] + devices
     }
 
     func defaultResult() async -> WidgetDeviceEntity? {
-        nil
+        WidgetDeviceEntity.none
     }
 }
 
@@ -63,8 +73,11 @@ struct ConfigurationAppIntent: WidgetConfigurationIntent {
         }
     }
 
-    /// Stable device ids chosen for this widget instance.
+    /// Stable device ids chosen for this widget instance (cleared slots omitted).
     var selectedIDs: [String] {
-        [device1?.id, device2?.id, device3?.id, device4?.id].compactMap { $0 }
+        [device1, device2, device3, device4].compactMap { entity in
+            guard let entity, !entity.isClear else { return nil }
+            return entity.id
+        }
     }
 }
