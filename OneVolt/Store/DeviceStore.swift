@@ -27,9 +27,12 @@ final class DeviceStore: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     private var widgetReloadTask: Task<Void, Never>?
     private var lastPublishedCatalogIDs: [String] = []
+    private var lastPublishedNameSignature: String = ""
+    private var customNames: [String: String] = [:]
 
     private static let prefsKey = "onevolt.preferences"
     private static let sampleKey = "onevolt.showSample"
+    private static let customNamesKey = "onevolt.customDeviceNames"
 
     init() {
         if let data = UserDefaults.standard.data(forKey: Self.prefsKey),
@@ -43,6 +46,11 @@ final class DeviceStore: ObservableObject {
             self.showSampleDevices = true
         } else {
             self.showSampleDevices = UserDefaults.standard.bool(forKey: Self.sampleKey)
+        }
+
+        if let data = UserDefaults.standard.data(forKey: Self.customNamesKey),
+           let decoded = try? JSONDecoder().decode([String: String].self, from: data) {
+            customNames = decoded
         }
 
         bluetooth.$devices
@@ -60,6 +68,29 @@ final class DeviceStore: ObservableObject {
     func startScanning() { bluetooth.startScanning() }
     func stopScanning()  { bluetooth.stopScanning() }
 
+    // MARK: - Rename
+
+    func customName(for id: String) -> String? {
+        customNames[id]
+    }
+
+    func renameDevice(id: String, to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            customNames.removeValue(forKey: id)
+        } else {
+            customNames[id] = trimmed
+        }
+        persistCustomNames()
+        rebuild()
+    }
+
+    func clearCustomName(for id: String) {
+        customNames.removeValue(forKey: id)
+        persistCustomNames()
+        rebuild()
+    }
+
     // MARK: - Sorting (PRD §3 "Sorting Logic")
 
     private func sorted(_ input: [Device]) -> [Device] {
@@ -76,7 +107,13 @@ final class DeviceStore: ObservableObject {
         }
         var seen = Set<String>()
         let unique = merged.filter { seen.insert($0.id).inserted }
-        devices = sorted(unique)
+        let named = unique.map { device -> Device in
+            guard let custom = customNames[device.id], !custom.isEmpty else { return device }
+            var copy = device
+            copy.name = custom
+            return copy
+        }
+        devices = sorted(named)
         persistWidgetCatalog()
     }
 
@@ -93,6 +130,12 @@ final class DeviceStore: ObservableObject {
     }
 
     // MARK: - Persistence
+
+    private func persistCustomNames() {
+        if let data = try? JSONEncoder().encode(customNames) {
+            UserDefaults.standard.set(data, forKey: Self.customNamesKey)
+        }
+    }
 
     private func persistPreferences() {
         if let data = try? JSONEncoder().encode(preferences) {
@@ -119,6 +162,7 @@ final class DeviceStore: ObservableObject {
         let ring = preferences.ringColor.rawValue
         let appearance = preferences.appearance.rawValue
         let ids = batteries.map(\.id)
+        let nameSignature = batteries.map { "\($0.id)|\($0.name)" }.joined(separator: ";")
 
         WidgetSharedStorage.saveStyle(ringColor: ring, appearance: appearance)
 
@@ -131,8 +175,10 @@ final class DeviceStore: ObservableObject {
         // Avoid slamming WidgetKit on every BLE level tick — that dismisses
         // the Home Screen "Select device" picker while options refresh.
         let idsChanged = ids != lastPublishedCatalogIDs
+        let namesChanged = nameSignature != lastPublishedNameSignature
         lastPublishedCatalogIDs = ids
-        scheduleWidgetReload(immediate: idsChanged)
+        lastPublishedNameSignature = nameSignature
+        scheduleWidgetReload(immediate: idsChanged || namesChanged)
     }
 
     private func scheduleWidgetReload(immediate: Bool) {

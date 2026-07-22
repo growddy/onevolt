@@ -3,6 +3,8 @@ import SwiftUI
 /// Vertically scrolling primary device list with sorting (PRD §6 "BatteryList").
 struct BatteryListView: View {
     @EnvironmentObject private var store: DeviceStore
+    @State private var renamingDevice: Device?
+    @State private var draftName = ""
 
     var body: some View {
         NavigationStack {
@@ -24,6 +26,16 @@ struct BatteryListView: View {
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Battery")
             .refreshable { store.startScanning() }
+            .sheet(item: $renamingDevice) { device in
+                RenameDeviceSheet(
+                    deviceName: device.name,
+                    draftName: $draftName,
+                    hasCustomName: store.customName(for: device.id) != nil,
+                    onSave: { store.renameDevice(id: device.id, to: $0) },
+                    onReset: { store.clearCustomName(for: device.id) }
+                )
+                .presentationDetents([.height(220)])
+            }
         }
     }
 
@@ -37,14 +49,71 @@ struct BatteryListView: View {
                     .padding(.leading, 4)
 
                 ForEach(devices) { device in
-                    if device.isPaired {
-                        GroupedDeviceCard(device: device)
-                    } else {
-                        DeviceCard(device: device)
+                    Group {
+                        if device.isPaired {
+                            GroupedDeviceCard(device: device)
+                        } else {
+                            DeviceCard(device: device)
+                        }
+                    }
+                    .contextMenu {
+                        Button("Rename", systemImage: "pencil") {
+                            draftName = device.name
+                            renamingDevice = device
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+// MARK: - Rename sheet
+
+private struct RenameDeviceSheet: View {
+    let deviceName: String
+    @Binding var draftName: String
+    let hasCustomName: Bool
+    let onSave: (String) -> Void
+    let onReset: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("Device name", text: $draftName)
+                    .textInputAutocapitalization(.words)
+                    .focused($focused)
+                    .submitLabel(.done)
+                    .onSubmit(save)
+
+                if hasCustomName {
+                    Button("Reset to Original Name", role: .destructive) {
+                        onReset()
+                        dismiss()
+                    }
+                }
+            }
+            .navigationTitle("Rename")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { save() }
+                        .disabled(draftName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+            .onAppear { focused = true }
+        }
+    }
+
+    private func save() {
+        onSave(draftName)
+        dismiss()
     }
 }
 
