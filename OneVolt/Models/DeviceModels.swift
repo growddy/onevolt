@@ -144,6 +144,21 @@ struct Device: Identifiable, Codable, Equatable {
         let meaningful = readings.filter { $0.level != nil || $0.status.isOnline }
         return meaningful.isEmpty ? readings : meaningful
     }
+
+    /// Snapshot used when a previously seen device is no longer live.
+    func markedDisconnected(at date: Date = Date()) -> Device {
+        guard isOnline else { return self }
+        var copy = self
+        copy.readings = readings.map { reading in
+            var next = reading
+            if next.status.isOnline {
+                next.status = .disconnected
+                next.lastConnected = date
+            }
+            return next
+        }
+        return copy
+    }
 }
 
 // MARK: - Relative "last connected" formatting helper

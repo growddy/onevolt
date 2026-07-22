@@ -85,6 +85,12 @@ final class BluetoothManager: NSObject, ObservableObject {
         }
     }
 
+    private func hasBatteryData(_ id: UUID) -> Bool {
+        confirmedBattery.contains(id) || levels[id] != nil
+    }
+
+    /// Removes a peripheral from tracking. Callers pass `reject: true` for
+    /// probes that should not be retried (no Battery Service, etc.).
     private func drop(_ peripheral: CBPeripheral, reject: Bool = false) {
         let id = peripheral.identifier
         tracked.removeValue(forKey: id)
@@ -99,6 +105,22 @@ final class BluetoothManager: NSObject, ObservableObject {
             central.cancelPeripheralConnection(peripheral)
         }
         publish()
+    }
+
+    /// Keeps last-known battery devices visible as disconnected; rejects unknowns.
+    private func markDisconnectedOrDrop(_ peripheral: CBPeripheral) {
+        let id = peripheral.identifier
+        if hasBatteryData(id) {
+            connecting.remove(id)
+            charging[id] = false
+            lastSeen[id] = lastSeen[id] ?? Date()
+            if peripheral.state == .connected || peripheral.state == .connecting {
+                central.cancelPeripheralConnection(peripheral)
+            }
+            publish()
+            return
+        }
+        drop(peripheral, reject: true)
     }
 
     private func shouldProbe(
@@ -179,8 +201,17 @@ final class BluetoothManager: NSObject, ObservableObject {
 extension BluetoothManager: CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         switch central.state {
-        case .poweredOn:    state = .poweredOn; startScanning()
-        case .poweredOff:   state = .poweredOff
+        case .poweredOn:
+            state = .poweredOn
+            startScanning()
+        case .poweredOff:
+            state = .poweredOff
+            connecting.removeAll()
+            for id in tracked.keys {
+                charging[id] = false
+                lastSeen[id] = lastSeen[id] ?? Date()
+            }
+            publish()
         case .resetting:    state = .resetting
         case .unauthorized: state = .unauthorized
         case .unsupported:  state = .unsupported
@@ -194,6 +225,15 @@ extension BluetoothManager: CBCentralManagerDelegate {
         advertisementData: [String: Any],
         rssi RSSI: NSNumber
     ) {
+        let id = peripheral.identifier
+        // Reconnect known battery devices when they advertise again.
+        if tracked[id] != nil, hasBatteryData(id) {
+            if peripheral.state != .connected, !connecting.contains(id) {
+                adopt(peripheral)
+            }
+            return
+        }
+
         guard shouldProbe(peripheral, advertisementData: advertisementData) else { return }
         adopt(peripheral)
     }
@@ -210,7 +250,15 @@ extension BluetoothManager: CBCentralManagerDelegate {
         didFailToConnect peripheral: CBPeripheral,
         error: Error?
     ) {
-        connecting.remove(peripheral.identifier)
+        let id = peripheral.identifier
+        connecting.remove(id)
+        // Keep devices we've already read a battery from — show as disconnected.
+        if hasBatteryData(id) {
+            charging[id] = false
+            lastSeen[id] = lastSeen[id] ?? Date()
+            publish()
+            return
+        }
         drop(peripheral, reject: true)
     }
 
@@ -219,11 +267,13 @@ extension BluetoothManager: CBCentralManagerDelegate {
         didDisconnectPeripheral peripheral: CBPeripheral,
         error: Error?
     ) {
-        lastSeen[peripheral.identifier] = Date()
-        connecting.remove(peripheral.identifier)
-        charging[peripheral.identifier] = false
+        let id = peripheral.identifier
+        lastSeen[id] = Date()
+        connecting.remove(id)
+        charging[id] = false
         publish()
-        if confirmedBattery.contains(peripheral.identifier) || levels[peripheral.identifier] != nil {
+        // One reconnect attempt while Bluetooth is available.
+        if hasBatteryData(id), central.state == .poweredOn {
             adopt(peripheral)
         }
     }
@@ -234,12 +284,12 @@ extension BluetoothManager: CBCentralManagerDelegate {
 extension BluetoothManager: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         guard error == nil, let services = peripheral.services else {
-            drop(peripheral, reject: true)
+            markDisconnectedOrDrop(peripheral)
             return
         }
 
         guard let service = services.first(where: { $0.uuid == batteryService }) else {
-            drop(peripheral, reject: true)
+            markDisconnectedOrDrop(peripheral)
             return
         }
 

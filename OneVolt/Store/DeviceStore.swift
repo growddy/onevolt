@@ -30,11 +30,15 @@ final class DeviceStore: ObservableObject {
     private var lastPublishedNameSignature: String = ""
     private var customNames: [String: String] = [:]
     private var customKinds: [String: DeviceKind] = [:]
+    /// Last-known BLE devices kept after disconnect so the list and widget
+    /// still show them under Disconnected.
+    private var rememberedDevices: [String: Device] = [:]
 
     private static let prefsKey = "onevolt.preferences"
     private static let sampleKey = "onevolt.showSample"
     private static let customNamesKey = "onevolt.customDeviceNames"
     private static let customKindsKey = "onevolt.customDeviceKinds"
+    private static let rememberedKey = "onevolt.rememberedDevices"
 
     init() {
         if let data = UserDefaults.standard.data(forKey: Self.prefsKey),
@@ -58,6 +62,11 @@ final class DeviceStore: ObservableObject {
         if let data = UserDefaults.standard.data(forKey: Self.customKindsKey),
            let decoded = try? JSONDecoder().decode([String: DeviceKind].self, from: data) {
             customKinds = decoded
+        }
+
+        if let data = UserDefaults.standard.data(forKey: Self.rememberedKey),
+           let decoded = try? JSONDecoder().decode([String: Device].self, from: data) {
+            rememberedDevices = decoded
         }
 
         bluetooth.$devices
@@ -131,6 +140,9 @@ final class DeviceStore: ObservableObject {
         if let device = bluetooth.devices.first(where: { $0.id == id }) {
             return device
         }
+        if let device = rememberedDevices[id] {
+            return device
+        }
         if showSampleDevices {
             return SampleData.devices.first(where: { $0.id == id })
         }
@@ -147,13 +159,34 @@ final class DeviceStore: ObservableObject {
     }
 
     private func rebuild() {
-        var merged = bluetooth.devices
-        if showSampleDevices {
-            merged.append(contentsOf: SampleData.devices)
+        let sampleIDs = Set(SampleData.devices.map(\.id))
+        let liveByID = Dictionary(uniqueKeysWithValues: bluetooth.devices.map { ($0.id, $0) })
+
+        var mergedByID: [String: Device] = [:]
+
+        // Remembered devices that are not live stay visible as disconnected.
+        for (id, device) in rememberedDevices where liveByID[id] == nil {
+            mergedByID[id] = device.markedDisconnected()
         }
-        var seen = Set<String>()
-        let unique = merged.filter { seen.insert($0.id).inserted }
-        let customized = unique.map { device -> Device in
+
+        // Live BLE readings always win.
+        for (id, device) in liveByID {
+            mergedByID[id] = device
+        }
+
+        if showSampleDevices {
+            for device in SampleData.devices where mergedByID[device.id] == nil {
+                mergedByID[device.id] = device
+            }
+        }
+
+        // Persist natural (pre-customization) BLE devices only.
+        for (id, device) in mergedByID where !sampleIDs.contains(id) {
+            rememberedDevices[id] = device
+        }
+        persistRememberedDevices()
+
+        let customized = mergedByID.values.map { device -> Device in
             var copy = device
             if let custom = customNames[device.id], !custom.isEmpty {
                 copy.name = custom
@@ -190,6 +223,12 @@ final class DeviceStore: ObservableObject {
     private func persistCustomKinds() {
         if let data = try? JSONEncoder().encode(customKinds) {
             UserDefaults.standard.set(data, forKey: Self.customKindsKey)
+        }
+    }
+
+    private func persistRememberedDevices() {
+        if let data = try? JSONEncoder().encode(rememberedDevices) {
+            UserDefaults.standard.set(data, forKey: Self.rememberedKey)
         }
     }
 
