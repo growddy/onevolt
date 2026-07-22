@@ -56,17 +56,32 @@ private struct BluetoothBanner: View {
     private var message: String? {
         switch state {
         case .poweredOff:   return "Bluetooth is off. Turn it on to read live battery levels."
-        case .unauthorized: return "Bluetooth permission denied. Enable it in Settings to read live batteries."
+        case .unauthorized: return "Bluetooth permission denied. Enable it in Settings → OneVolt."
         case .unsupported:  return "This device does not support Bluetooth LE."
+        case .scanning:     return "Scanning for BLE devices with battery service…"
         default:            return nil
+        }
+    }
+
+    private var isWarning: Bool {
+        switch state {
+        case .poweredOff, .unauthorized, .unsupported: return true
+        default: return false
         }
     }
 
     var body: some View {
         if let message {
             HStack(spacing: 10) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(Color(red: 1.00, green: 0.58, blue: 0.00))
+                if state == .scanning {
+                    ProgressView()
+                } else if isWarning {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(Color(red: 1.00, green: 0.58, blue: 0.00))
+                } else {
+                    Image(systemName: "antenna.radiowaves.left.and.right")
+                        .foregroundStyle(.secondary)
+                }
                 Text(message)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -89,7 +104,7 @@ private struct EmptyStateView: View {
                 .foregroundStyle(.secondary)
             Text("No devices found")
                 .font(.headline)
-            Text("Pull to scan for nearby Bluetooth devices, or enable sample devices in the More tab.")
+            Text("Pair a BLE accessory in Settings → Bluetooth, keep it awake, then pull to refresh.\nAirPods and many Apple accessories can’t be read by third-party apps.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
