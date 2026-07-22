@@ -4,6 +4,7 @@ import SwiftUI
 ///  • 1 device  → centered
 ///  • 2 devices → side by side
 ///  • 3 devices → two on top, one centered below
+///  • 4 devices → 2×2 grid
 struct WidgetGrid: View {
     let entries: [(device: Device, reading: BatteryReading)]
     let ringColor: Color
@@ -26,13 +27,25 @@ struct WidgetGrid: View {
                         cell(entries[1], ring: ring)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                default:
+                case 3:
                     VStack(spacing: side * 0.08) {
                         HStack(spacing: side * 0.12) {
                             cell(entries[0], ring: ring * 0.85)
                             cell(entries[1], ring: ring * 0.85)
                         }
                         cell(entries[2], ring: ring * 0.85)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                default:
+                    VStack(spacing: side * 0.08) {
+                        HStack(spacing: side * 0.12) {
+                            cell(entries[0], ring: ring * 0.78)
+                            cell(entries[1], ring: ring * 0.78)
+                        }
+                        HStack(spacing: side * 0.12) {
+                            cell(entries[2], ring: ring * 0.78)
+                            cell(entries[3], ring: ring * 0.78)
+                        }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }

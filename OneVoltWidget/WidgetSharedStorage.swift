@@ -131,7 +131,8 @@ struct SharedWidgetCatalog: Codable, Equatable {
               option != "None",
               option != "Device 1",
               option != "Device 2",
-              option != "Device 3"
+              option != "Device 3",
+              option != "Device 4"
         else { return nil }
 
         let id = SharedWidgetBattery.id(fromOption: option)

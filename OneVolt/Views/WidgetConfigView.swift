@@ -8,7 +8,7 @@ struct WidgetConfigView: View {
     var body: some View {
         List {
             Section {
-                Text("Each home screen widget picks its own devices. Long-press a widget → Edit Widget to choose up to 3 devices for that instance.")
+                Text("Each home screen widget picks its own devices. Long-press a widget → Edit Widget to choose up to 4 devices for that instance.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -27,7 +27,7 @@ struct WidgetConfigView: View {
             } header: {
                 Text("Layout Preview")
             } footer: {
-                Text("Shows how 1–3 devices arrange in the 2×2 widget layout.")
+                Text("Shows how 1–4 devices arrange in the 2×2 widget layout.")
             }
 
             Section("Ring Color") {
@@ -59,7 +59,7 @@ struct WidgetConfigView: View {
     }
 
     private var previewEntries: [(device: Device, reading: BatteryReading)] {
-        Array(store.selectableRows.prefix(3).map { ($0.device, $0.reading) })
+        Array(store.selectableRows.prefix(4).map { ($0.device, $0.reading) })
     }
 }
 

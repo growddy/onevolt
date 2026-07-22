@@ -12,7 +12,7 @@ struct OneVoltProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> OneVoltEntry {
         OneVoltEntry(
             date: .now,
-            batteries: Array(SharedWidgetCatalog.placeholder.batteries.prefix(3)),
+            batteries: Array(SharedWidgetCatalog.placeholder.batteries.prefix(4)),
             ringColor: "green",
             appearance: "system"
         )
@@ -79,7 +79,7 @@ struct OneVoltWidgetEntryView: View {
                         .foregroundStyle(.secondary)
                     Text("Select device")
                         .font(.headline)
-                    Text("Edit Widget to choose up to 3 devices")
+                    Text("Edit Widget to choose up to 4 devices")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -101,7 +101,7 @@ struct OneVoltWidgetEntryView: View {
     }
 }
 
-/// 1 centered · 2 side-by-side · 3 as 2+1 (no GeometryReader — more reliable in widgets)
+/// 1 centered · 2 side-by-side · 3 as 2+1 · 4 as 2×2
 private struct WidgetBatteryGrid: View {
     let batteries: [SharedWidgetBattery]
     let ringColor: Color
@@ -115,13 +115,24 @@ private struct WidgetBatteryGrid: View {
                 BatteryWidgetCell(battery: batteries[0], ringColor: ringColor, diameter: 58)
                 BatteryWidgetCell(battery: batteries[1], ringColor: ringColor, diameter: 58)
             }
-        default:
+        case 3:
             VStack(spacing: 10) {
                 HStack(spacing: 16) {
                     BatteryWidgetCell(battery: batteries[0], ringColor: ringColor, diameter: 52)
                     BatteryWidgetCell(battery: batteries[1], ringColor: ringColor, diameter: 52)
                 }
                 BatteryWidgetCell(battery: batteries[2], ringColor: ringColor, diameter: 52)
+            }
+        default:
+            VStack(spacing: 8) {
+                HStack(spacing: 14) {
+                    BatteryWidgetCell(battery: batteries[0], ringColor: ringColor, diameter: 48)
+                    BatteryWidgetCell(battery: batteries[1], ringColor: ringColor, diameter: 48)
+                }
+                HStack(spacing: 14) {
+                    BatteryWidgetCell(battery: batteries[2], ringColor: ringColor, diameter: 48)
+                    BatteryWidgetCell(battery: batteries[3], ringColor: ringColor, diameter: 48)
+                }
             }
         }
     }
@@ -192,7 +203,7 @@ struct OneVoltWidget: Widget {
             OneVoltWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("Battery Levels")
-        .description("Pick up to 3 devices for this widget.")
+        .description("Pick up to 4 devices for this widget.")
         .supportedFamilies([.systemSmall])
     }
 }
@@ -202,7 +213,7 @@ struct OneVoltWidget: Widget {
 } timeline: {
     OneVoltEntry(
         date: .now,
-        batteries: Array(SharedWidgetCatalog.placeholder.batteries.prefix(3)),
+        batteries: Array(SharedWidgetCatalog.placeholder.batteries.prefix(4)),
         ringColor: "green",
         appearance: "system"
     )

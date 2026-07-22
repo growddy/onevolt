@@ -61,7 +61,7 @@ struct WidgetPreferences: Codable, Equatable {
     var ringColor: RingColor = .green
     var appearance: WidgetAppearance = .system
 
-    static let maxSelection = 3
+    static let maxSelection = 4
 }
 
 // MARK: - Stable selection keys
