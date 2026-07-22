@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - Ring color (independent of app theme, PRD §5 "Theming")
+// MARK: - Ring color
 
 enum RingColor: String, Codable, CaseIterable, Identifiable {
     case red
@@ -36,7 +36,7 @@ enum RingColor: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-// MARK: - Widget appearance (affects widget bg + text only, PRD §5)
+// MARK: - Widget appearance
 
 enum WidgetAppearance: String, Codable, CaseIterable, Identifiable {
     case system
@@ -55,7 +55,7 @@ enum WidgetAppearance: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-// MARK: - App-level widget defaults (per-widget device picks live on the Home Screen)
+// MARK: - App-level widget defaults
 
 struct WidgetPreferences: Codable, Equatable {
     var ringColor: RingColor = .green
