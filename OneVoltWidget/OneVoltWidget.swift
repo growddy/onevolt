@@ -124,14 +124,14 @@ private struct WidgetBatteryGrid: View {
                 BatteryWidgetCell(battery: batteries[2], ringColor: ringColor, diameter: 52)
             }
         default:
-            VStack(spacing: 8) {
-                HStack(spacing: 14) {
-                    BatteryWidgetCell(battery: batteries[0], ringColor: ringColor, diameter: 48)
-                    BatteryWidgetCell(battery: batteries[1], ringColor: ringColor, diameter: 48)
+            VStack(spacing: 6) {
+                HStack(spacing: 10) {
+                    BatteryWidgetCell(battery: batteries[0], ringColor: ringColor, diameter: 54)
+                    BatteryWidgetCell(battery: batteries[1], ringColor: ringColor, diameter: 54)
                 }
-                HStack(spacing: 14) {
-                    BatteryWidgetCell(battery: batteries[2], ringColor: ringColor, diameter: 48)
-                    BatteryWidgetCell(battery: batteries[3], ringColor: ringColor, diameter: 48)
+                HStack(spacing: 10) {
+                    BatteryWidgetCell(battery: batteries[2], ringColor: ringColor, diameter: 54)
+                    BatteryWidgetCell(battery: batteries[3], ringColor: ringColor, diameter: 54)
                 }
             }
         }

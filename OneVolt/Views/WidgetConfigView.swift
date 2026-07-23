@@ -4,6 +4,8 @@ import SwiftUI
 /// Device selection is per widget instance (Edit Widget on the Home Screen).
 struct WidgetConfigView: View {
     @EnvironmentObject private var store: DeviceStore
+    /// Visual-only: which 1–4 device layout to preview. Does not change widgets.
+    @State private var previewCount = 4
 
     var body: some View {
         List {
@@ -14,6 +16,14 @@ struct WidgetConfigView: View {
             }
 
             Section {
+                Picker("Devices", selection: $previewCount) {
+                    ForEach(1...4, id: \.self) { count in
+                        Text("\(count)").tag(count)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .accessibilityLabel("Layout preview device count")
+
                 HStack {
                     Spacer()
                     WidgetPreviewCard(
@@ -24,10 +34,11 @@ struct WidgetConfigView: View {
                 }
                 .padding(.vertical, 8)
                 .listRowBackground(Color.clear)
+                .animation(.snappy(duration: 0.25), value: previewCount)
             } header: {
                 Text("Layout Preview")
             } footer: {
-                Text("Shows how 1–4 devices arrange in the 2×2 widget layout.")
+                Text(layoutPreviewFooter)
             }
 
             Section("Ring Color") {
@@ -58,8 +69,30 @@ struct WidgetConfigView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    private var layoutPreviewFooter: String {
+        switch previewCount {
+        case 1: return "1 device — centered."
+        case 2: return "2 devices — side by side."
+        case 3: return "3 devices — two on top, one centered below."
+        default: return "4 devices — 2×2 grid."
+        }
+    }
+
+    /// Pads with sample readings so every layout count always renders fully.
     private var previewEntries: [(device: Device, reading: BatteryReading)] {
-        Array(store.selectableRows.prefix(4).map { ($0.device, $0.reading) })
+        var rows = store.selectableRows.map { ($0.device, $0.reading) }
+        if rows.count < previewCount {
+            let fillers = SampleData.devices.flatMap { device in
+                device.selectableReadings.map { (device, $0) }
+            }
+            for filler in fillers where rows.count < previewCount {
+                let key = filler.0.selectionKey(for: filler.1)
+                if !rows.contains(where: { $0.0.selectionKey(for: $0.1) == key }) {
+                    rows.append(filler)
+                }
+            }
+        }
+        return Array(rows.prefix(previewCount))
     }
 }
 
