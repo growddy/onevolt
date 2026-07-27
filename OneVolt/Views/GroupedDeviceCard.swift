@@ -51,7 +51,7 @@ private struct SideRow: View {
                     .foregroundStyle(.secondary)
 
                 if let side = reading.side {
-                    Text(side.label)
+                    Text(side == .chargingCase ? side.longName : side.label)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
                 }

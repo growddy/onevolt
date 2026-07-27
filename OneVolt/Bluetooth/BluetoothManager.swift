@@ -2,23 +2,28 @@ import Foundation
 import CoreBluetooth
 import Combine
 
-/// Reads battery levels from Bluetooth LE peripherals that expose the
-/// standard GATT Battery Service (`0x180F`).
+/// Reads battery levels from two independent public BLE paths:
 ///
-/// - Battery Level (`0x2A19`) — percentage
-/// - Battery Level Status (`0x2BED`) — charge state (BAS 1.1)
-/// - Battery Power State (`0x2A1A`) — legacy charge state
+/// 1. **GATT** — connect to peripherals that expose Battery Service
+///    (`0x180F` / `0x2A19`, plus optional charge-state characteristics).
+/// 2. **Continuity proximity ads** — sniff Apple manufacturer data
+///    (`0x004C` + type `0x07`) via `AppleProximityBatteryTracker`
+///    (AirPods / Beats ≈10% steps; no GATT connect).
 ///
-/// AirPods and many Apple accessories do not expose this service and cannot
-/// be read via public APIs.
+/// Detection is intentionally separated: Continuity frames never enter the
+/// GATT probe path, and GATT devices never go through the proximity parser.
 final class BluetoothManager: NSObject, ObservableObject {
 
     enum State: String {
         case unknown, resetting, unsupported, unauthorized, poweredOff, poweredOn, scanning
     }
 
+    /// Devices discovered via GATT Battery Service.
     @Published private(set) var devices: [Device] = []
     @Published private(set) var state: State = .unknown
+
+    /// Apple Continuity proximity battery source (AirPods / Beats ads).
+    let proximity = AppleProximityBatteryTracker()
 
     private var central: CBCentralManager!
     private let batteryService = CBUUID(string: "180F")
@@ -35,24 +40,33 @@ final class BluetoothManager: NSObject, ObservableObject {
     private var confirmedBattery: Set<UUID> = []
     private var connecting: Set<UUID> = []
     private var rejected: Set<UUID> = []
+    private var discoveryCount = 0
+    private var airPodsDiagLogged = 0
 
     override init() {
         super.init()
+        print("[OneVolt] BluetoothManager init")
         central = CBCentralManager(delegate: self, queue: nil)
     }
 
     func startScanning() {
-        guard central.state == .poweredOn else { return }
+        guard central.state == .poweredOn else {
+            print("[OneVolt] startScanning skipped — central state=\(central.state.rawValue)")
+            return
+        }
         state = .scanning
 
         let connected = central.retrieveConnectedPeripherals(withServices: [batteryService])
+        print("[OneVolt] Scanning… GATT already-connected with 0x180F: \(connected.count)")
         for peripheral in connected {
             adopt(peripheral)
         }
 
+        // `allowDuplicates: true` so Continuity proximity ads keep delivering
+        // battery nibbles while the case lid is open / device is advertising.
         central.scanForPeripherals(
             withServices: nil,
-            options: [CBCentralManagerScanOptionAllowDuplicatesKey: false]
+            options: [CBCentralManagerScanOptionAllowDuplicatesKey: true]
         )
     }
 
@@ -131,12 +145,17 @@ final class BluetoothManager: NSObject, ObservableObject {
         if tracked[id] != nil { return false }
         if rejected.contains(id) { return false }
 
-        let advertised = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []
-        if advertised.contains(batteryService) { return true }
+        // Never GATT-connect Apple Continuity advertisers (AirPods, etc.).
+        if let raw = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data,
+           ContinuityProximityParser.isAppleContinuityAdvertisement(raw) {
+            return false
+        }
 
-        let localName = advertisementData[CBAdvertisementDataLocalNameKey] as? String
-        let name = (peripheral.name ?? localName)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !(name?.isEmpty ?? true)
+        // Only probe peripherals that advertise the standard Battery Service.
+        // Connecting to every named BLE device starves Continuity advertisement
+        // delivery and rejects AirPods after a failed GATT discover.
+        let advertised = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []
+        return advertised.contains(batteryService)
     }
 
     private func publish() {
@@ -200,6 +219,7 @@ final class BluetoothManager: NSObject, ObservableObject {
 
 extension BluetoothManager: CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
+        print("[OneVolt] CBCentral state → \(central.state.rawValue)")
         switch central.state {
         case .poweredOn:
             state = .poweredOn
@@ -211,6 +231,7 @@ extension BluetoothManager: CBCentralManagerDelegate {
                 charging[id] = false
                 lastSeen[id] = lastSeen[id] ?? Date()
             }
+            proximity.markBluetoothUnavailable()
             publish()
         case .resetting:    state = .resetting
         case .unauthorized: state = .unauthorized
@@ -225,8 +246,37 @@ extension BluetoothManager: CBCentralManagerDelegate {
         advertisementData: [String: Any],
         rssi RSSI: NSNumber
     ) {
+        discoveryCount += 1
+        let localName = advertisementData[CBAdvertisementDataLocalNameKey] as? String
+        let name = peripheral.name ?? localName ?? "(no name)"
+        let hasMfg = advertisementData[CBAdvertisementDataManufacturerDataKey] != nil
+
+        if discoveryCount == 1 || discoveryCount % 100 == 0 {
+            print("[OneVolt] BLE discover #\(discoveryCount) name=\(name) mfg=\(hasMfg) rssi=\(RSSI.intValue)")
+        }
+
+        // AirPods show up by name on iOS, but Continuity battery lives in
+        // manufacturer data — log those hits explicitly (often mfg=false).
+        let looksLikeAirPods = name.localizedCaseInsensitiveContains("airpods")
+            || name.localizedCaseInsensitiveContains("beats")
+        if looksLikeAirPods, airPodsDiagLogged < 8 {
+            airPodsDiagLogged += 1
+            let keys = advertisementData.keys.sorted().joined(separator: ", ")
+            var mfgHex = "(none)"
+            if let raw = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data {
+                mfgHex = ContinuityProximityParser.hexString(raw)
+            }
+            print("[OneVolt] AirPods-like hit #\(airPodsDiagLogged) name=\(name) rssi=\(RSSI.intValue) keys=[\(keys)] mfg=\(mfgHex)")
+        }
+
+        // Path A — Apple Continuity (AirPods / Beats manufacturer data).
+        // Always skip GATT for these peripherals.
+        if proximity.ingest(advertisementData: advertisementData, rssi: RSSI) {
+            return
+        }
+
         let id = peripheral.identifier
-        // Reconnect known battery devices when they advertise again.
+        // Path B — GATT Battery Service probe / reconnect.
         if tracked[id] != nil, hasBatteryData(id) {
             if peripheral.state != .connected, !connecting.contains(id) {
                 adopt(peripheral)

@@ -4,11 +4,12 @@ import WidgetKit
 
 /// Centralized observable state for the whole app (PRD §7).
 ///
-/// It merges two data sources:
-///  1. Real battery readings from `BluetoothManager` (CoreBluetooth GATT
-///     Battery Service, 0x180F / 0x2A19) for BLE devices that expose it.
-///  2. A small set of sample devices, so the list and widget preview are
-///     never empty on devices/simulators without matching BLE hardware.
+/// It merges three data sources:
+///  1. GATT Battery Service readings from `BluetoothManager` (1% when the
+///     accessory exposes `0x180F`).
+///  2. Apple Continuity proximity ads via `bluetooth.proximity` (~10% for
+///     AirPods / Beats while advertising).
+///  3. Optional sample devices for empty / simulator previews.
 @MainActor
 final class DeviceStore: ObservableObject {
 
@@ -70,6 +71,11 @@ final class DeviceStore: ObservableObject {
         }
 
         bluetooth.$devices
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.rebuild() }
+            .store(in: &cancellables)
+
+        bluetooth.proximity.$devices
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.rebuild() }
             .store(in: &cancellables)
@@ -140,6 +146,9 @@ final class DeviceStore: ObservableObject {
         if let device = bluetooth.devices.first(where: { $0.id == id }) {
             return device
         }
+        if let device = bluetooth.proximity.devices.first(where: { $0.id == id }) {
+            return device
+        }
         if let device = rememberedDevices[id] {
             return device
         }
@@ -160,7 +169,11 @@ final class DeviceStore: ObservableObject {
 
     private func rebuild() {
         let sampleIDs = Set(SampleData.devices.map(\.id))
-        let liveByID = Dictionary(uniqueKeysWithValues: bluetooth.devices.map { ($0.id, $0) })
+        let gattByID = Dictionary(uniqueKeysWithValues: bluetooth.devices.map { ($0.id, $0) })
+        let proximityByID = Dictionary(
+            uniqueKeysWithValues: bluetooth.proximity.devices.map { ($0.id, $0) }
+        )
+        let liveByID = gattByID.merging(proximityByID) { gatt, _ in gatt }
 
         var mergedByID: [String: Device] = [:]
 
@@ -169,7 +182,7 @@ final class DeviceStore: ObservableObject {
             mergedByID[id] = device.markedDisconnected()
         }
 
-        // Live BLE readings always win.
+        // Live BLE readings always win (GATT preferred over Continuity on ID clash).
         for (id, device) in liveByID {
             mergedByID[id] = device
         }

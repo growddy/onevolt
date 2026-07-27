@@ -19,17 +19,25 @@ enum DeviceStatus: String, Codable {
 enum PairedSide: String, Codable, CaseIterable, Identifiable {
     case left  = "L"
     case right = "R"
+    case chargingCase = "C"
 
     var id: String { rawValue }
 
     var label: String { rawValue }
 
-    var longName: String { self == .left ? "Left" : "Right" }
+    var longName: String {
+        switch self {
+        case .left: return "Left"
+        case .right: return "Right"
+        case .chargingCase: return "Case"
+        }
+    }
 
     var sortOrder: Int {
         switch self {
-        case .left:  return 0
+        case .left: return 0
         case .right: return 1
+        case .chargingCase: return 2
         }
     }
 }

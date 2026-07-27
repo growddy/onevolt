@@ -180,7 +180,7 @@ private struct BluetoothBanner: View {
         case .poweredOff:   return "Bluetooth is off. Turn it on to read live battery levels."
         case .unauthorized: return "Bluetooth permission denied. Enable it in Settings → OneVolt."
         case .unsupported:  return "This device does not support Bluetooth LE."
-        case .scanning:     return "Scanning for BLE devices with battery service…"
+        case .scanning:     return "Scanning for BLE batteries and nearby Apple accessories…"
         default:            return nil
         }
     }
@@ -226,7 +226,7 @@ private struct EmptyStateView: View {
                 .foregroundStyle(.secondary)
             Text("No devices found")
                 .font(.headline)
-            Text("Pair a BLE accessory in Settings → Bluetooth, keep it awake, then pull to refresh.\nAirPods and many Apple accessories can’t be read by third-party apps.")
+            Text("Pair a BLE accessory in Settings → Bluetooth, or open your AirPods case nearby, then pull to refresh.\nAirPods levels are approximate (≈10%) and only update while the case is advertising.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
