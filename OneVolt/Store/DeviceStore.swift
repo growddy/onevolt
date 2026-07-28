@@ -22,6 +22,11 @@ final class DeviceStore: ObservableObject {
             rebuild()
         }
     }
+    @Published var appTheme: AppTheme {
+        didSet {
+            UserDefaults.standard.set(appTheme.rawValue, forKey: Self.appThemeKey)
+        }
+    }
 
     private let bluetooth = BluetoothManager()
     private var cancellables = Set<AnyCancellable>()
@@ -36,6 +41,7 @@ final class DeviceStore: ObservableObject {
 
     private static let prefsKey = "onevolt.preferences"
     private static let sampleKey = "onevolt.showSample"
+    private static let appThemeKey = "onevolt.appTheme"
     private static let customNamesKey = "onevolt.customDeviceNames"
     private static let customKindsKey = "onevolt.customDeviceKinds"
     private static let rememberedKey = "onevolt.rememberedDevices"
@@ -52,6 +58,13 @@ final class DeviceStore: ObservableObject {
             self.showSampleDevices = true
         } else {
             self.showSampleDevices = UserDefaults.standard.bool(forKey: Self.sampleKey)
+        }
+
+        if let raw = UserDefaults.standard.string(forKey: Self.appThemeKey),
+           let theme = AppTheme(rawValue: raw) {
+            self.appTheme = theme
+        } else {
+            self.appTheme = .system
         }
 
         if let data = UserDefaults.standard.data(forKey: Self.customNamesKey),

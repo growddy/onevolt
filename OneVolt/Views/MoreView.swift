@@ -29,6 +29,22 @@ struct MoreView: View {
                     }
                 }
 
+                Section {
+                    Picker(selection: $store.appTheme) {
+                        ForEach(AppTheme.allCases) { theme in
+                            Text(theme.displayName).tag(theme)
+                        }
+                    } label: {
+                        MoreRow(icon: "paintbrush.fill",
+                                tint: Color(red: 0.00, green: 0.48, blue: 1.00),
+                                title: "App Theme")
+                    }
+                } header: {
+                    Text("Appearance")
+                } footer: {
+                    Text("System follows your device appearance settings.")
+                }
+
                 // Declarative placeholder sections — extend freely later.
                 ForEach(MoreSection.placeholders) { section in
                     Section(section.title) {
@@ -83,12 +99,6 @@ struct MoreSection: Identifiable {
             MoreItem(icon: "bell.badge.fill",
                      tint: Color(red: 1.00, green: 0.23, blue: 0.19),
                      title: "Low Battery Alerts",
-                     subtitle: "Coming soon")
-        ]),
-        MoreSection(title: "Appearance", items: [
-            MoreItem(icon: "paintbrush.fill",
-                     tint: Color(red: 0.00, green: 0.48, blue: 1.00),
-                     title: "App Theme",
                      subtitle: "Coming soon")
         ]),
         MoreSection(title: "Support", items: [

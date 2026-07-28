@@ -36,9 +36,9 @@ enum RingColor: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-// MARK: - Widget appearance
+// MARK: - Appearance (app + widget)
 
-enum WidgetAppearance: String, Codable, CaseIterable, Identifiable {
+enum AppTheme: String, Codable, CaseIterable, Identifiable {
     case system
     case light
     case dark
@@ -54,6 +54,8 @@ enum WidgetAppearance: String, Codable, CaseIterable, Identifiable {
         }
     }
 }
+
+typealias WidgetAppearance = AppTheme
 
 // MARK: - App-level widget defaults
 

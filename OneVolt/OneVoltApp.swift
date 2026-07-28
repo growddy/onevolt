@@ -10,6 +10,7 @@ struct OneVoltApp: App {
             AppLayout()
                 .environmentObject(store)
                 .tint(store.preferences.ringColor.color)
+                .preferredColorScheme(store.appTheme.colorScheme)
         }
     }
 }
