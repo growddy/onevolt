@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Extensible "More" tab (PRD §4 / §8). New settings can be added by appending
-/// to the declarative `MoreSection` model below — no layout restructuring.
 struct MoreView: View {
     @EnvironmentObject private var store: DeviceStore
 
