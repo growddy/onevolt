@@ -27,6 +27,12 @@ final class DeviceStore: ObservableObject {
             UserDefaults.standard.set(appTheme.rawValue, forKey: Self.appThemeKey)
         }
     }
+    @Published var lowBatteryPreferences: LowBatteryPreferences {
+        didSet {
+            persistLowBatteryPreferences()
+            evaluateLowBatteryAlerts()
+        }
+    }
 
     private let bluetooth = BluetoothManager()
     private var cancellables = Set<AnyCancellable>()
@@ -45,6 +51,7 @@ final class DeviceStore: ObservableObject {
     private static let customNamesKey = "onevolt.customDeviceNames"
     private static let customKindsKey = "onevolt.customDeviceKinds"
     private static let rememberedKey = "onevolt.rememberedDevices"
+    private static let lowBatteryKey = "onevolt.lowBatteryPreferences"
 
     init() {
         if let data = UserDefaults.standard.data(forKey: Self.prefsKey),
@@ -82,12 +89,43 @@ final class DeviceStore: ObservableObject {
             rememberedDevices = decoded
         }
 
+        if let data = UserDefaults.standard.data(forKey: Self.lowBatteryKey),
+           let decoded = try? JSONDecoder().decode(LowBatteryPreferences.self, from: data) {
+            self.lowBatteryPreferences = decoded
+        } else {
+            self.lowBatteryPreferences = LowBatteryPreferences()
+        }
+
         bluetooth.$devices
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.rebuild() }
             .store(in: &cancellables)
 
         rebuild()
+    }
+
+    // MARK: - Low battery alerts
+
+    func setLowBatteryAlert(enabled: Bool, for deviceID: String) {
+        var prefs = lowBatteryPreferences
+        prefs.setDeviceEnabled(deviceID, enabled: enabled)
+        lowBatteryPreferences = prefs
+        if enabled {
+            LowBatteryNotifier.shared.requestAuthorizationIfNeeded()
+        }
+    }
+
+    func setLowBatteryThreshold(_ threshold: LowBatteryThreshold, for deviceID: String) {
+        var prefs = lowBatteryPreferences
+        prefs.setThreshold(threshold, for: deviceID)
+        lowBatteryPreferences = prefs
+    }
+
+    private func evaluateLowBatteryAlerts() {
+        LowBatteryNotifier.shared.evaluate(
+            devices: devices,
+            preferences: lowBatteryPreferences
+        )
     }
 
     // MARK: - Scanning
@@ -211,6 +249,7 @@ final class DeviceStore: ObservableObject {
         }
         devices = sorted(customized)
         persistWidgetCatalog()
+        evaluateLowBatteryAlerts()
     }
 
     var connectedDevices: [Device] { devices.filter { $0.isOnline } }
@@ -250,6 +289,12 @@ final class DeviceStore: ObservableObject {
             UserDefaults.standard.set(data, forKey: Self.prefsKey)
         }
         persistWidgetCatalog()
+    }
+
+    private func persistLowBatteryPreferences() {
+        if let data = try? JSONEncoder().encode(lowBatteryPreferences) {
+            UserDefaults.standard.set(data, forKey: Self.lowBatteryKey)
+        }
     }
 
     /// Publishes the full live device catalog so each home-screen widget

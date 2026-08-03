@@ -43,6 +43,17 @@ struct MoreView: View {
                     Text("System follows your device appearance settings.")
                 }
 
+                Section("Notifications") {
+                    NavigationLink {
+                        LowBatteryAlertsView()
+                    } label: {
+                        MoreRow(icon: "bell.badge.fill",
+                                tint: Color(red: 1.00, green: 0.23, blue: 0.19),
+                                title: "Low Battery Alerts",
+                                subtitle: lowBatterySubtitle)
+                    }
+                }
+
                 // Declarative placeholder sections — extend freely later.
                 ForEach(MoreSection.placeholders) { section in
                     Section(section.title) {
@@ -69,6 +80,16 @@ struct MoreView: View {
             .navigationTitle("More")
         }
     }
+
+    private var lowBatterySubtitle: String {
+        if store.lowBatteryPreferences.isEnabled {
+            let count = store.lowBatteryPreferences.enabledDeviceIDs.count
+            return count == 0
+                ? "On — no devices selected"
+                : "On — \(count) device\(count == 1 ? "" : "s")"
+        }
+        return "Off"
+    }
 }
 
 #Preview {
@@ -93,12 +114,6 @@ struct MoreSection: Identifiable {
 
     /// Future features live here as placeholders for now.
     static let placeholders: [MoreSection] = [
-        MoreSection(title: "Notifications", items: [
-            MoreItem(icon: "bell.badge.fill",
-                     tint: Color(red: 1.00, green: 0.23, blue: 0.19),
-                     title: "Low Battery Alerts",
-                     subtitle: "Coming soon")
-        ]),
         MoreSection(title: "Support", items: [
             MoreItem(icon: "questionmark.circle.fill",
                      tint: Color(red: 1.00, green: 0.58, blue: 0.00),
